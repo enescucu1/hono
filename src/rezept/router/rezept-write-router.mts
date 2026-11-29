@@ -21,11 +21,11 @@ import {
     preconditionRequired,
     unprocessableContent,
 } from '../../problem-details.mts';
-import { create, deleteById, update } from '../service/rezept-write.service.mts';
-import { geaendertesRezeptSchema, neuesRezeptSchema } from './rezept-schema.mts';
+import { create, deleteById, update } from '../service/rezept-write-service.mts';
+import { geaendertesRezeptSchema, neuesRezeptSchema } from '../validation/rezept-validation.mts';
 import { invalidJson, readJson } from './read-json.mts';
 import { Hono } from 'hono';
-import { existsRezeptnummer } from '../service/rezept-read.service.mts';
+import { existsRezeptnummer } from '../service/rezept-service.mts';
 import { parseVersion } from './etag.mts';
 import { rolesRequired } from '../../security/roles-required.mts';
 import { z } from 'zod';

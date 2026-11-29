@@ -16,7 +16,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { rezeptTable, schwierigkeitsgrad, titelTable, zutatTable } from '../../db/schema.mts';
 import { db } from '../../config/db.mts';
-import { sendNeuesRezeptMail } from '../../mail/mail.service.mts';
+import { sendNeuesRezeptMail } from '../../mail/sendmail.mts';
 
 type Schwierigkeit = (typeof schwierigkeitsgrad.enumValues)[number];
 

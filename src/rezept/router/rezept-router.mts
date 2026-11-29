@@ -14,10 +14,10 @@
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import { createProblemDetails, notFound, unprocessableContent } from '../../problem-details.mts';
-import { find, findById } from '../service/rezept-read.service.mts';
+import { find, findById } from '../service/rezept-service.mts';
 import { Hono } from 'hono';
 import { parseVersion } from './etag.mts';
-import { suchkriterienSchema } from './suchkriterien.mts';
+import { suchkriterienSchema } from '../validation/suchkriterien-validation.mts';
 import { z } from 'zod';
 
 export const rezeptGetRouter = new Hono();

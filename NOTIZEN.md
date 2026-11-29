@@ -14,7 +14,7 @@ Ab dem 11.11. liegen auch alle **übrigen offenen Themen** bei Sai (Docker, k6, 
 ### Vorher prüfen
 
 - [x] Pull Request #4 (POST) und #5 (PUT, DELETE, ETag) sind in `main` gemergt (7.11., die Konflikte in drei Dateien waren gelöst)
-- [ ] Nach `git checkout main` und `git pull` enthält `src/rezept/rest/rezept-write.router.mts` die Routen `PUT` und `DELETE` (zum Beispiel mit `Select-String "put|delete" src\rezept\rest\rezept-write.router.mts`)
+- [ ] Nach `git checkout main` und `git pull` enthält `src/rezept/router/rezept-write-router.mts` die Routen `PUT` und `DELETE` (zum Beispiel mit `Select-String "put|delete" src\rezept\router\rezept-write-router.mts`)
 - [ ] Projekt eingerichtet (Abschnitt "Projekt einrichten") und `pnpm run dev` läuft, `https://localhost:3000/rest/20` liefert das Rezept "Pfannkuchen" (HTTPS, die Zertifikatswarnung im Browser bestätigen)
 - [ ] Nach `git pull` einmal `pnpm i` ausführen: seit dem 8.11. gibt es die neuen Pakete `graphql`, `graphql-yoga`, `nodemailer`, `c12`, `pino` und `pino-pretty`
 - [ ] Den privaten Schlüssel `key.pem` aus der `hono.zip` des Dozenten nach `src/config/tls/key.pem` kopieren. Er steht in der `.gitignore` und ist nicht im Repository. Ohne ihn startet der Server nicht
@@ -234,6 +234,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | `feature/health-prometheus` | Health (`/health/liveness`, `/health/readiness`), Prometheus-Metriken (`/prometheus`) und Fehler-Handler im DB-Pool (11.11.) |
 | #16, #17 | Node 26.13, pnpm 12.19 und Lockfile v13, Notizen zur CI (12. und 13.11.) |
 | `feature/banner` | Banner beim Start mit Umgebung und Routentabelle (`src/logger/banner.mts`, 29.11.) |
+| `feature/struktur` | Dateistruktur wie beim Dozenten: `index.mts` statt `server.mts`, `router/`, `validation/`, Dateinamen `rezept-router.mts`, `rezept-write-router.mts`, `rezept-service.mts`, `rezept-write-service.mts`, `sendmail.mts` (29.11.) |
 
 ### REST-Schnittstelle
 
@@ -307,7 +308,7 @@ query {
 
 ### E-Mail an Mailpit
 
-Nach dem Anlegen eines Rezepts (`POST /rest` und Mutation `create`) geht eine Mail "Neues Rezept: ID=..." von `Rezept Server` an `Redaktion` (`src/mail/mail.service.mts`, Absender, Empfänger und Server im Abschnitt `[mail]` von `config.toml`). Die Mail wird erst nach dem COMMIT gesendet. Bei einem Fehler (zum Beispiel Mailpit läuft nicht) wird nur ins Log geschrieben, das Rezept bleibt gespeichert und die Antwort ist 201. Timeout 5 Sekunden.
+Nach dem Anlegen eines Rezepts (`POST /rest` und Mutation `create`) geht eine Mail "Neues Rezept: ID=..." von `Rezept Server` an `Redaktion` (`src/mail/sendmail.mts`, Absender, Empfänger und Server im Abschnitt `[mail]` von `config.toml`). Die Mail wird erst nach dem COMMIT gesendet. Bei einem Fehler (zum Beispiel Mailpit läuft nicht) wird nur ins Log geschrieben, das Rezept bleibt gespeichert und die Antwort ist 201. Timeout 5 Sekunden.
 
 ### Bruno-Collection (extras/bruno/javascript)
 
@@ -340,12 +341,13 @@ src/
   config/tls/                          certificate.crt (im Repo) und key.pem (nur lokal)
   logger/                              Pino-Logger, Request-Log, Antwortzeit und Banner beim Start
   db/schema.mts, relations.mts         Tabellen und Relationen (titel, zutaten, rezept)
-  rezept/rest/                         Hono-Router, Zod-Schemas und etag.mts
+  rezept/router/                       Hono-Router (rezept-router.mts, rezept-write-router.mts), etag.mts, read-json.mts
+  rezept/validation/                   Zod-Schemas (rezept-validation.mts, suchkriterien-validation.mts)
   rezept/graphql/                      GraphQL: typedefs, resolvers und Hono-Router mit Yoga
   rezept/service/                      Zugriff auf die DB (Lesen und Schreiben)
-  mail/mail.service.mts                Mail an Mailpit mit nodemailer
+  mail/sendmail.mts                    Mail an Mailpit mit nodemailer
   app.mts                              Hono-App mit Middleware und Routen
-  server.mts                           startet den HTTPS-Server
+  index.mts                            startet den HTTPS-Server (wie beim Dozenten, vorher server.mts)
   beispiele.mts, beispiele-write.mts   Beispiele des Dozenten, auf Rezept umgestellt
 .github/workflows/ci.yml               GitHub Actions: fmt:check, lint, tsc
 ```
@@ -371,20 +373,33 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - Konfiguration: `config.toml` mit `c12` und Zod-Schema (Standardwerte im Schema), Geheimnisse später in der `.env`. Die DB-Daten stehen nicht mehr als Konstanten im Code
 - HTTPS: `node:http2` mit TLS 1.3, `allowHTTP1` wegen Bruno. Strg+C schließt den Server und die DB-Verbindungen
 - Logging mit Pino (Datei und Konsole). Die Antwortzeit wird mit `performance.now()` gemessen, ohne Temporal-Bibliothek
-- ETag und `If-Match`: wegen `hono/compress` ist der ETag komprimierter Antworten schwach (`W/"0"`). Beide Schreibweisen werden akzeptiert (`src/rezept/rest/etag.mts`)
+- ETag und `If-Match`: wegen `hono/compress` ist der ETag komprimierter Antworten schwach (`W/"0"`). Beide Schreibweisen werden akzeptiert (`src/rezept/router/etag.mts`)
 - Fehlerformat: Problem Details (`src/problem-details.mts`, wie beim Dozenten mit `title`, `statusCode`, `detail`). Der zentrale Error-Handler in `src/app.mts` gibt 404 für unbekannte Routen, 500 für unerwartete Fehler (nur im Log, nicht in der Antwort) und `HTTPException` unverändert weiter
-- Kein gültiges JSON im Body ist 400 (Syntaxfehler), ein gültiges JSON mit falschen Daten ist 422 (Inhaltsfehler). Vorher war beides 422 (`src/rezept/rest/read-json.mts`)
+- Kein gültiges JSON im Body ist 400 (Syntaxfehler), ein gültiges JSON mit falschen Daten ist 422 (Inhaltsfehler). Vorher war beides 422 (`src/rezept/router/read-json.mts`)
 - `/dev/db_populate` gibt es nur bei `NODE_ENV=development` und `populate = true`. Das SQL läuft in zwei Verbindungen: `drop-table.sql` und `create-table.sql` mit dem normalen User in einer Transaktion, `copy-csv.sql` mit dem Admin-User (`COPY` aus Dateien braucht Rechte). Eine Rollenprüfung fehlt bis Keycloak da ist
 - Keycloak: Realm `javascript`, Client `javascript-client`, Rollen `admin` und `user` als **Client-Rollen** (im Token unter `resource_access.javascript-client.roles`). Der Server prüft den Token mit `jose` (`src/security/token-pruefen.mts`): Signatur (RS256, öffentliche Schlüssel von Keycloak per JWKS, zwischengespeichert), Aussteller, Audience `account` und Ablaufzeit. Der Token und das Secret werden nie protokolliert (der Dozent loggt in seiner `keycloak-service.mts` das Passwort, das haben wir bewusst nicht übernommen)
 - Fehlerbild: kein oder ungültiger Token ist 401 (REST mit `WWW-Authenticate: Bearer`), fehlende Rolle 403, Keycloak nicht erreichbar bei `/auth/token` 503. Ist Keycloak beim Prüfen eines Tokens nicht erreichbar und die Schlüssel noch nicht zwischengespeichert, ist das ein Fehler im Server (500, nur geloggt). Lesen funktioniert weiter
 - REST: Middleware `rolesRequired('admin', 'user')` vor dem Handler (`src/security/roles-required.mts`). GraphQL: Prüfung im Resolver von `create`, **vor** der Validierung. Beide nutzen `pruefeToken`
-- GraphQL `update` und `delete`: `update` ersetzt das Rezept komplett und nutzt denselben Service wie `PUT` (`rezept-write.service.mts`, Version prüfen und hochzählen). Beim Dozenten ist `update` ein teilweises Ändern, das haben wir nicht übernommen, damit REST und GraphQL gleich arbeiten. `delete` meldet mit `success`, ob es das Rezept gab
+- GraphQL `update` und `delete`: `update` ersetzt das Rezept komplett und nutzt denselben Service wie `PUT` (`rezept-write-service.mts`, Version prüfen und hochzählen). Beim Dozenten ist `update` ein teilweises Ändern, das haben wir nicht übernommen, damit REST und GraphQL gleich arbeiten. `delete` meldet mit `success`, ob es das Rezept gab
 - Health: `GET /health/liveness` (Server läuft) und `GET /health/readiness` (DB antwortet auf `select 1`, sonst 503 als Problem Details). Beide ohne Token, damit Docker oder Kubernetes sie abfragen können. Beim Dozenten ist die Readiness noch ein `TODO`
 - Prometheus: `@prometheus-io/client` 0.16.1 wie beim Dozenten (`collectDefaultMetrics`, Zähler `http_requests_total`, Histogramm `http_request_duration_seconds`). Die Middleware `trackMetrics` steht vor den Routen. Das Label `path` ist die **Route** des Handlers (`/rest/:id`, ermittelt mit `routePath(c, -1)` aus `hono/route`), nicht die URL. Sonst gäbe es für jede ID eine eigene Zeitreihe. Unbekannte URLs erscheinen als `/*`. `GET /prometheus` ist wie beim Dozenten ohne Token, der Compose für Prometheus und Grafana liegt in `extras/compose/prometheus-grafana` der `hono.zip` und ist noch nicht im Repository
 - `/auth/token` nimmt `POST` und `QUERY` (wie `/dev/db_populate`), der Body ist streng validiert (`username` und `password`). Der Server holt den Token per Password Grant bei Keycloak. GraphQL hat dazu die Mutation `token`. Eine Route für den Refresh Token gibt es noch nicht
 - Das Client Secret kommt aus der `.env` (`CLIENT_SECRET`), nicht aus `config.toml`. Fehlt es, bricht der Start mit `CLIENT_SECRET in der Datei .env setzen` ab. Realm, Client und Port haben Standardwerte in `config.mts` (`javascript`, `javascript-client`, 8843), der Abschnitt `[keycloak]` in `config.toml` setzt nur den Host
 - Bruno holt den Token selbst bei Keycloak (OAuth 2 in den Ordnern), nicht über den Appserver, wie beim Dozenten
 - CI: `pnpm/action-setup` und `actions/setup-node` lesen pnpm und Node aus `devEngines` in der `package.json`, `pnpm install --frozen-lockfile`, nur lesender Zugriff (`permissions: contents: read`)
+
+### Struktur im Vergleich zum Dozenten (Stand 29.11.)
+
+| Dozent (`src/buch/...`) | Wir (`src/rezept/...`) |
+|---|---|
+| `src/index.mts` | `src/index.mts` (seit 29.11.) |
+| `router/buch-router.mts`, `buch-write-router.mts` | `router/rezept-router.mts`, `rezept-write-router.mts` |
+| `validation/*-validation.mts` | `validation/rezept-validation.mts`, `suchkriterien-validation.mts` |
+| `service/buch-service.mts`, `buch-write-service.mts` | `service/rezept-service.mts`, `rezept-write-service.mts` |
+| `mail/sendmail.mts` | `mail/sendmail.mts` |
+| `graphql/` mit `schema`, `query-handler`, `mutation-handler`, `types` | `graphql/` mit `rezept-typedefs.mts`, `rezept-resolvers.mts`, `graphql.router.mts` (anders aufgebaut, nicht angeglichen) |
+| Export `router` je Datei | Exporte `rezeptGetRouter`, `rezeptWriteRouter` (aussagekräftiger, bewusst nicht angeglichen) |
+| `start` und `dev` starten `dist/src/index.mjs` (vorher `pnpm run tsc`) | `start` und `dev` starten `src/index.mts` direkt (Type Stripping) |
 
 ## Regeln des Dozenten
 
