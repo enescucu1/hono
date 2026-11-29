@@ -13,27 +13,47 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import { createProblemDetails, notFound, unprocessableContent } from '../../problem-details.mts';
+import { type Context, Hono } from 'hono';
+import {
+    badRequest,
+    createProblemDetails,
+    notFound,
+    unprocessableContent,
+} from '../../problem-details.mts';
 import { find, findById } from '../service/rezept-service.mts';
-import { Hono } from 'hono';
+import { invalidJson, readJson } from './read-json.mts';
+import { createPage } from './page.mts';
 import { parseVersion } from './etag.mts';
 import { suchkriterienSchema } from '../validation/suchkriterien-validation.mts';
 import { z } from 'zod';
 
 export const rezeptGetRouter = new Hono();
 
-// GET /rest?titel=suppe&vegetarisch=true&seite=1&groesse=5
-rezeptGetRouter.get('/', async (c) => {
-    const kriterien = suchkriterienSchema.safeParse(c.req.query());
+// Suche fuer GET (Query-Parameter) und QUERY (JSON-Body): 200 mit Page, 404 ohne Treffer, 422 bei ungueltigen Kriterien
+const suchen = async (c: Context, eingabe: unknown) => {
+    const kriterien = suchkriterienSchema.safeParse(eingabe);
     if (!kriterien.success) {
         return createProblemDetails(c, unprocessableContent, z.flattenError(kriterien.error));
     }
 
-    const rezepte = await find(kriterien.data);
-    if (rezepte.length === 0) {
+    const slice = await find(kriterien.data);
+    if (slice.content.length === 0) {
         return createProblemDetails(c, notFound, 'Keine Rezepte gefunden.');
     }
-    return c.json(rezepte, 200);
+    const { page, size } = kriterien.data;
+    return c.json(createPage(slice, page, size), 200);
+};
+
+// GET /rest?titel=suppe&vegetarisch=true&page=1&size=5
+rezeptGetRouter.get('/', async (c) => await suchen(c, c.req.query()));
+
+// QUERY /rest mit JSON-Body, z.B. { "titel": "suppe", "vegetarisch": true, "page": 1, "size": 5 }
+rezeptGetRouter.on('QUERY', '/', async (c) => {
+    const body = await readJson(c);
+    if (body === invalidJson) {
+        return createProblemDetails(c, badRequest, 'Der Request-Body ist kein gueltiges JSON.');
+    }
+    return await suchen(c, body);
 });
 
 // GET /rest/:id

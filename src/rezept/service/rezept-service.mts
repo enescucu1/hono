@@ -13,8 +13,9 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
+import { and, count, eq, ilike } from 'drizzle-orm';
+import { rezeptTable, schwierigkeitsgrad, titelTable } from '../../db/schema.mts';
 import { db } from '../../config/db.mts';
-import { schwierigkeitsgrad } from '../../db/schema.mts';
 
 type Schwierigkeit = (typeof schwierigkeitsgrad.enumValues)[number];
 
@@ -23,9 +24,15 @@ export type Suchkriterien = Readonly<{
     schwierigkeit?: Schwierigkeit | undefined;
     vegetarisch?: boolean | undefined;
     // Seitennummer ab 1
-    seite: number;
+    page: number;
     // Anzahl der Rezepte pro Seite
-    groesse: number;
+    size: number;
+}>;
+
+// Ausschnitt aus den Treffern: die Rezepte der Seite und die Anzahl aller Treffer
+export type Slice<T> = Readonly<{
+    content: T[];
+    totalElements: number;
 }>;
 
 // Suche mit der Rezept-ID, einschliesslich Titel (1:1) und Zutaten (1:n)
@@ -38,9 +45,9 @@ export const findById = async (id: number) =>
 
 // Suche mit Suchkriterien und Pagination, jeweils mit dem Titel (1:1)
 // Nur vorhandene Kriterien kommen in den Filter, weil Drizzle bei "exactOptionalPropertyTypes" kein undefined akzeptiert
-// Resultat: Array der gefundenen Rezepte, ggf. leer
-export const find = async ({ titel, schwierigkeit, vegetarisch, seite, groesse }: Suchkriterien) =>
-    await db.query.rezeptTable.findMany({
+// Resultat: die Rezepte der Seite (ggf. leer) und die Anzahl aller Treffer fuer die Suchkriterien
+export const find = async ({ titel, schwierigkeit, vegetarisch, page, size }: Suchkriterien) => {
+    const content = await db.query.rezeptTable.findMany({
         where: {
             ...(schwierigkeit === undefined ? {} : { schwierigkeit }),
             ...(vegetarisch === undefined ? {} : { vegetarisch }),
@@ -48,9 +55,27 @@ export const find = async ({ titel, schwierigkeit, vegetarisch, seite, groesse }
         },
         with: { titel: true },
         orderBy: { id: 'asc' },
-        limit: groesse,
-        offset: (seite - 1) * groesse,
+        limit: size,
+        offset: (page - 1) * size,
     });
+
+    // Anzahl aller Treffer (ohne Pagination) mit denselben Kriterien, fuer totalElements
+    const [gesamt] = await db
+        .select({ anzahl: count() })
+        .from(rezeptTable)
+        .innerJoin(titelTable, eq(rezeptTable.id, titelTable.rezeptId))
+        .where(
+            and(
+                schwierigkeit === undefined
+                    ? undefined
+                    : eq(rezeptTable.schwierigkeit, schwierigkeit),
+                vegetarisch === undefined ? undefined : eq(rezeptTable.vegetarisch, vegetarisch),
+                titel === undefined ? undefined : ilike(titelTable.titel, `%${titel}%`),
+            ),
+        );
+    const slice: Slice<(typeof content)[number]> = { content, totalElements: gesamt?.anzahl ?? 0 };
+    return slice;
+};
 
 // Zutaten (1:n) eines Rezepts, z.B. fuer GraphQL, wenn das Rezept ohne Zutaten gesucht wurde
 export const findZutaten = async (rezeptId: number) =>

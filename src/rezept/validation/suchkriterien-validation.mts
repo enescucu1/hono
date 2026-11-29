@@ -16,15 +16,16 @@
 import { schwierigkeitsgrad } from '../../db/schema.mts';
 import { z } from 'zod';
 
-const standardGroesse = 5;
-const maxGroesse = 20;
+const standardSize = 5;
+const maxSize = 20;
 
-// Query-Parameter bei GET /rest, z.B. ?titel=suppe&vegetarisch=true&seite=1&groesse=5
+// Query-Parameter bei GET /rest, z.B. ?titel=suppe&vegetarisch=true&page=1&size=5 (wie beim Dozenten),
+// und Body bei QUERY /rest (JSON). Beim Body ist vegetarisch ein Boolean, bei der Query ein String.
 // strictObject: unbekannte Parameter (z.B. Tippfehler) werden abgelehnt
 export const suchkriterienSchema = z.strictObject({
     titel: z.string().min(1).optional(),
     schwierigkeit: z.enum(schwierigkeitsgrad.enumValues).optional(),
-    vegetarisch: z.stringbool().optional(),
-    seite: z.coerce.number().int().min(1).default(1),
-    groesse: z.coerce.number().int().min(1).max(maxGroesse).default(standardGroesse),
+    vegetarisch: z.union([z.boolean(), z.stringbool()]).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    size: z.coerce.number().int().min(1).max(maxSize).default(standardSize),
 });

@@ -89,7 +89,16 @@ export const resolvers = {
             if (!kriterien.success) {
                 throw badUserInput('Ungueltige Suchkriterien.', z.flattenError(kriterien.error));
             }
-            return await find(kriterien.data);
+            // GraphQL heisst die Argumente "seite" und "groesse", der Service "page" und "size"
+            const { groesse, schwierigkeit, seite, titel, vegetarisch } = kriterien.data;
+            const slice = await find({
+                page: seite,
+                size: groesse,
+                schwierigkeit,
+                titel,
+                vegetarisch,
+            });
+            return slice.content;
         },
     },
 

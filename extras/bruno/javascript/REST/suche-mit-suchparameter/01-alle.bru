@@ -12,5 +12,8 @@ get {
 
 assert {
   res.status: eq 200
-  res.body: isArray
+  res.body.content: isArray
+  res.body.page.size: eq 5
+  res.body.page.number: eq 0
+  res.body.page.totalElements: gte 1
 }
