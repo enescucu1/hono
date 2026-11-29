@@ -3,7 +3,7 @@
 Gruppe 2, Enes Cubukcu und Sai Kujala. GitHub: `https://github.com/enescucu1/hono` (öffentlich).
 Zeiterfassung (nur Enes) und Projektplan (Sai und Enes) stehen in `SWE_Enes_Cubukcu_Zeiterfassung_Planung_Aufgabe3.xlsx` (wie bei Aufgabe 1).
 
-Letzter Stand: 11.11.2026, morgens (Enes)
+Letzter Stand: 29.11.2026, abends (Enes)
 
 ## Übergabe an Sai: Vitest-Integrationstests
 
@@ -200,6 +200,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | HTTPS mit HTTP/2 und TLS 1.3 | ja | ja (9.11.) |
 | Konfiguration in `config.toml` (`c12` und Zod) | ja | ja (9.11.) |
 | Pino-Logging, Antwortzeit, Request-Log | ja | ja (9.11.) |
+| Banner beim Start (figlet, Umgebung, Routen) | ja | ja (29.11.) |
 | Security-Header, CORS, Komprimierung | ja | ja (9.11.) |
 | Fehlerformat Problem Details (RFC 9457) mit zentralem Error-Handler | ja | ja (11.11.) |
 | `/dev/db_populate` (DB neu laden), Dev-Router | ja | ja (11.11., mit Rolle `admin`, nur in der Entwicklung) |
@@ -231,6 +232,8 @@ Was die `hono.zip` hat und wie weit wir sind:
 | `feature/keycloak` | Keycloak mit `jose`: Token-Route `/auth/token`, Rollenprüfung für REST, GraphQL und `/dev/db_populate`, Bruno mit OAuth 2 (11.11.) |
 | `feature/graphql-update-delete` | GraphQL-Mutationen `update` (Rolle `admin` oder `user`) und `delete` (Rolle `admin`) mit Bruno (11.11.) |
 | `feature/health-prometheus` | Health (`/health/liveness`, `/health/readiness`), Prometheus-Metriken (`/prometheus`) und Fehler-Handler im DB-Pool (11.11.) |
+| #16, #17 | Node 26.13, pnpm 12.19 und Lockfile v13, Notizen zur CI (12. und 13.11.) |
+| `feature/banner` | Banner beim Start mit Umgebung und Routentabelle (`src/logger/banner.mts`, 29.11.) |
 
 ### REST-Schnittstelle
 
@@ -335,7 +338,7 @@ src/
   config/config.toml, config.mts       Konfiguration (c12 und Zod), paths.mts, cors-options.mts
   config/db.mts                        Drizzle-Client mit den Werten aus config.toml
   config/tls/                          certificate.crt (im Repo) und key.pem (nur lokal)
-  logger/                              Pino-Logger, Request-Log und Antwortzeit
+  logger/                              Pino-Logger, Request-Log, Antwortzeit und Banner beim Start
   db/schema.mts, relations.mts         Tabellen und Relationen (titel, zutaten, rezept)
   rezept/rest/                         Hono-Router, Zod-Schemas und etag.mts
   rezept/graphql/                      GraphQL: typedefs, resolvers und Hono-Router mit Yoga
@@ -422,6 +425,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - `src/config/postgresql/server.crt` und `extras/compose/postgres/init/tls/server.crt` sind identisch und gültig bis **07.02.2027**
 - In der Zip passen die Postgres-Image-Tags nicht zusammen (`compose.yml`: `postgres:19rc1-trixie`, ReadMe: `dhi.io/postgres:19.0-debian13`). Enes startet Postgres deshalb aus dem FastAPI-Ordner mit `postgres:19beta4-trixie`
 - `ER-Diagramm.plantuml` des Dozenten war veraltet und ist für Rezept neu geschrieben
+- Der Banner zeigt die Routen mit `inspectRoutes` aus `hono/dev`. Hono kennt die Namen der Handler nicht (`[handler]`), deshalb gibt es nur Methode und Pfad, nicht wie bei FastAPI auch die Funktion
 - Das Script `pnpm run drizzle-kit-pull` gibt es nicht, der Befehl lautet `pnpm exec drizzle-kit pull`
 - `pnpm self-update` nur **außerhalb** des Projektordners ausführen
 - Docker Desktop muss laufen, sonst meldet `docker` einen Fehler zur Verbindung mit der Docker-API
@@ -473,6 +477,8 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - [x] GraphQL `update` und `delete` mit Rollen (11.11., Bruno 62/62)
 - [x] Health (liveness, readiness), Prometheus-Metriken und Fehler-Handler im DB-Pool (11.11., Bruno 65/65)
 - [x] Node 26.13.1, pnpm 12.20.0, Lockfile v13 und `pnpm audit` (11.11.)
+- [x] Banner beim Start (29.11.)
+- [ ] Dockerfile von Sai (Commit `07fe139` vom 17.11., direkt auf `main`) nacharbeiten: Image-Name `buch` durch `rezept` ersetzen, per Branch und Pull Request, Build mit Docker prüfen
 - [ ] Pull Requests von Sai prüfen und mergen, Code-Review und Abgabe
 - [ ] Zeiterfassung (Enes, am Ende jeder Arbeitssession) und Projektplan (Sai und Enes) in Excel pflegen
 

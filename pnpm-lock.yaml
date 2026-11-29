@@ -181,6 +181,7 @@ snapshots:
 				"c12": "4.0.0-rc.4",
 				"dotenv": "18.0.9",
 				"drizzle-orm": "1.0.0-rc.5",
+				"figlet": "1.12.0",
 				"graphql": "17.1.0",
 				"graphql-yoga": "6.0.1",
 				"hono": "5.0.0-rc.0",
@@ -1521,6 +1522,11 @@ snapshots:
 			"integrity": "sha512-IfEDxwoWIjkeXL1eXcDiow4UbKjhLdq6/EuSVR9GMN7KVH3r9gQ83e73hsz1Nd1T3ijd5xv1wcWRYO+D6kCI2w==",
 		},
 
+		"commander@14.0.3": {
+			"integrity": "sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==",
+			"engines": {"node": ">=20"},
+		},
+
 		"confbox@0.3.2": {
 			"integrity": "sha512-ZUAKhKlkCOrIGKc8cj7zek9s9z1mveHif/25nUshI2BzCRzF7KH7KHa+Lnh2ubq+e1tIlaFuP763mzW4qVoehg==",
 		},
@@ -1978,6 +1984,15 @@ snapshots:
 
 		"fast-safe-stringify@2.1.1": {
 			"integrity": "sha512-W+KJc2dmILlPplD/H4K9l9LcAHAfPtP6BY84uVLXQ6Evcz9Lcg33Y2z1IVblT6xdY54PXYVHEv+0Wpq8Io6zkA==",
+		},
+
+		"figlet@1.12.0": {
+			"integrity": "sha512-Ith3WsUi0N/EqGt+0/F6XnWhT04sohhH2tT0Dq7GdUmWbMTIoCbg2Jq9qKggmTO62ST5kRCfB311EmIMbizGyA==",
+			"engines": {"node": ">= 17.0.0"},
+			"hasBin": true,
+			"dependencies": {
+				"commander": "14.0.3",
+			},
 		},
 
 		"file-entry-cache@11.1.5": {
