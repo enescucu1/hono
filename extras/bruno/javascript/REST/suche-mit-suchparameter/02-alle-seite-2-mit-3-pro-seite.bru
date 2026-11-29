@@ -5,11 +5,14 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/rest?seite=2&groesse=3
+  url: {{baseUrl}}/rest?page=2&size=3
   body: none
   auth: none
 }
 
 assert {
   res.status: eq 200
+  res.body.page.size: eq 3
+  res.body.page.number: eq 1
+  res.body.content.length: lte 3
 }

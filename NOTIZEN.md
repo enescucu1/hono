@@ -60,12 +60,13 @@ GET (Suche und Einzelabfrage):
 - [ ] `GET /rest/1`: 200, JSON mit `id`, `rezeptnummer`, `kosten` als Zahl, `titel.titel` und `zutaten` als Array, Header `etag` (zum Beispiel `"0"`)
 - [ ] `GET /rest/1` mit `If-None-Match` gleich dem ETag: 304
 - [ ] `GET /rest/4711` und `GET /rest/abc`: 404
-- [ ] `GET /rest`: 200, höchstens 5 Rezepte, jedes mit `titel`
+- [ ] `GET /rest`: 200, `content` mit höchstens 5 Rezepten, jedes mit `titel`, dazu `page` mit `size` 5, `number` 0 und `totalElements`
 - [ ] `GET /rest?titel=suppe`: 200, Titel enthält "suppe" (Groß- und Kleinschreibung egal: `SUPPE` findet dasselbe)
 - [ ] `GET /rest?vegetarisch=true&schwierigkeit=EINFACH`: alle Treffer sind vegetarisch und `EINFACH`
-- [ ] `GET /rest?seite=2&groesse=3`: höchstens 3 Rezepte
+- [ ] `GET /rest?page=2&size=3`: `content` hat höchstens 3 Rezepte, `page.size` ist 3, `page.number` ist 1 (ab 0 gezählt), `page.totalElements` und `page.totalPages` passen
+- [ ] `QUERY /rest` mit JSON-Body `{ "titel": "suppe", "vegetarisch": true, "page": 1, "size": 5 }`: 200 wie bei `GET`. Body kein JSON (`Content-Type: text/plain`): 400. Unbekannte Property oder `size` über 20: 422
 - [ ] `GET /rest?titel=gibtesnicht`: 404
-- [ ] Ungültige Suche: `?schwierigkeit=XXX`, `?titl=suppe` (Tippfehler), `?groesse=100`, `?vegetarisch=vielleicht`: jeweils 422
+- [ ] Ungültige Suche: `?schwierigkeit=XXX`, `?titl=suppe` (Tippfehler), `?size=100`, `?seite=2` (alter Name), `?vegetarisch=vielleicht`: jeweils 422
 
 POST:
 
@@ -206,7 +207,8 @@ Was die `hono.zip` hat und wie weit wir sind:
 | `/dev/db_populate` (DB neu laden), Dev-Router | ja | ja (11.11., mit Rolle `admin`, nur in der Entwicklung) |
 | Keycloak mit `jose`, Token-Route, Rollen | ja | ja (11.11., Token-Route `/auth/token`, Rollen `admin` und `user` für REST und GraphQL) |
 | Health (liveness, readiness), Prometheus | ja | ja (11.11., die Readiness prüft zusätzlich die DB) |
-| Suche mit der Methode `QUERY`, File Upload und Download | ja | offen (Upload entfällt im Modell Rezept) |
+| Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
+| File Upload und Download | ja | entfällt im Modell Rezept |
 | Unit-Tests und Integrationstests mit Vitest | ja | offen (Sai) |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | offen |
@@ -235,6 +237,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | #16, #17 | Node 26.13, pnpm 12.19 und Lockfile v13, Notizen zur CI (12. und 13.11.) |
 | `feature/banner` | Banner beim Start mit Umgebung und Routentabelle (`src/logger/banner.mts`, 29.11.) |
 | #18, #19 | Banner und Lockfile-Reparatur (neue pnpm-Einstellungen), Struktur wie beim Dozenten (29.11.) |
+| `feature/suche-page` | Suche wie beim Dozenten: `page` und `size`, Antwort als Page, Methode `QUERY` auf `/rest`, Bruno angepasst (29.11.) |
 | `feature/dockerfile` | Dockerfile von Sai auf `rezept` umgestellt (Image-Tag, OCI-Labels), `name` in `package.json` (29.11.) |
 | `feature/struktur` | Dateistruktur wie beim Dozenten: `index.mts` statt `server.mts`, `router/`, `validation/`, Dateinamen `rezept-router.mts`, `rezept-write-router.mts`, `rezept-service.mts`, `rezept-write-service.mts`, `sendmail.mts` (29.11.) |
 
@@ -244,7 +247,8 @@ Server: `https://localhost:3000` (HTTPS mit selbst-signiertem Zertifikat).
 
 | Methode und Pfad | Erfolg | Fehler |
 |---|---|---|
-| `GET /rest?titel&schwierigkeit&vegetarisch&seite&groesse` | 200, Array mit Titel je Rezept, 5 pro Seite (maximal 20), sortiert nach ID | 404 keine Treffer, 422 ungültige oder unbekannte Parameter (alle als Problem Details) |
+| `GET /rest?titel&schwierigkeit&vegetarisch&page&size` | 200 mit `{ content, page: { size, number, totalElements, totalPages } }`, `content` mit Titel je Rezept, 5 pro Seite (maximal 20), sortiert nach ID. `page` zählt ab 1, `page.number` in der Antwort ab 0 (wie beim Dozenten) | 404 keine Treffer, 422 ungültige oder unbekannte Parameter (alle als Problem Details) |
+| `QUERY /rest` mit JSON-Body (dieselben Kriterien) | wie `GET /rest`, `vegetarisch` ist dort ein Boolean | 400 (kein gültiges JSON), 404, 422 |
 | `GET /rest/:id` | 200 mit Titel und Zutaten, Header `ETag: "<Version>"`, 304 bei passendem `If-None-Match` | 404 |
 | `POST /rest` | 201 ohne Body, Header `Location` | 400 (kein gültiges JSON), 401 (Token fehlt oder ungültig), 403 (Rolle fehlt), 422 (ungültige Daten, unbekannte Property, doppelte Rezeptnummer) |
 | `PUT /rest/:id` mit `If-Match: "<Version>"` | 204, Header `ETag` mit neuer Version | 400 (kein gültiges JSON), 401, 403, 404, 412 (falsche Form oder veraltete Version), 422, 428 (Header fehlt) |
@@ -377,6 +381,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - Logging mit Pino (Datei und Konsole). Die Antwortzeit wird mit `performance.now()` gemessen, ohne Temporal-Bibliothek
 - ETag und `If-Match`: wegen `hono/compress` ist der ETag komprimierter Antworten schwach (`W/"0"`). Beide Schreibweisen werden akzeptiert (`src/rezept/router/etag.mts`)
 - Fehlerformat: Problem Details (`src/problem-details.mts`, wie beim Dozenten mit `title`, `statusCode`, `detail`). Der zentrale Error-Handler in `src/app.mts` gibt 404 für unbekannte Routen, 500 für unerwartete Fehler (nur im Log, nicht in der Antwort) und `HTTPException` unverändert weiter
+- Suche (29.11.): Query-Parameter heißen wie beim Dozenten `page` und `size`, die Antwort ist ein Page-Objekt (`content` und `page` mit `size`, `number`, `totalElements`, `totalPages`). Anders als beim Dozenten, der ungültige Werte still auf die Standardwerte setzt, lehnen wir sie mit 422 ab (unbekannte Parameter ebenfalls). Die Anzahl aller Treffer kommt aus einer zweiten Abfrage mit denselben Kriterien (`count`). `QUERY /rest` nimmt dieselben Kriterien als JSON-Body. GraphQL behält die Argumente `seite` und `groesse` und liefert weiter eine Liste
 - Kein gültiges JSON im Body ist 400 (Syntaxfehler), ein gültiges JSON mit falschen Daten ist 422 (Inhaltsfehler). Vorher war beides 422 (`src/rezept/router/read-json.mts`)
 - `/dev/db_populate` gibt es nur bei `NODE_ENV=development` und `populate = true`. Das SQL läuft in zwei Verbindungen: `drop-table.sql` und `create-table.sql` mit dem normalen User in einer Transaktion, `copy-csv.sql` mit dem Admin-User (`COPY` aus Dateien braucht Rechte). Eine Rollenprüfung fehlt bis Keycloak da ist
 - Keycloak: Realm `javascript`, Client `javascript-client`, Rollen `admin` und `user` als **Client-Rollen** (im Token unter `resource_access.javascript-client.roles`). Der Server prüft den Token mit `jose` (`src/security/token-pruefen.mts`): Signatur (RS256, öffentliche Schlüssel von Keycloak per JWKS, zwischengespeichert), Aussteller, Audience `account` und Ablaufzeit. Der Token und das Secret werden nie protokolliert (der Dozent loggt in seiner `keycloak-service.mts` das Passwort, das haben wir bewusst nicht übernommen)

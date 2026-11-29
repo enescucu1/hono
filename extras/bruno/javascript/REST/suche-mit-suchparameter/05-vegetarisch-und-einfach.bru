@@ -12,6 +12,6 @@ get {
 
 assert {
   res.status: eq 200
-  res.body[0].vegetarisch: eq true
-  res.body[0].schwierigkeit: eq EINFACH
+  res.body.content[0].vegetarisch: eq true
+  res.body.content[0].schwierigkeit: eq EINFACH
 }

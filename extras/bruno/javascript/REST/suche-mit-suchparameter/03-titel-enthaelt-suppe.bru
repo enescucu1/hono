@@ -12,5 +12,5 @@ get {
 
 assert {
   res.status: eq 200
-  res.body[0].titel.titel: contains suppe
+  res.body.content[0].titel.titel: contains suppe
 }
