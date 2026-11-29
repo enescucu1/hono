@@ -20,7 +20,7 @@ import {
     unauthorized,
     unprocessableContent,
 } from '../problem-details.mts';
-import { invalidJson, readJson } from '../rezept/rest/read-json.mts';
+import { invalidJson, readJson } from '../rezept/router/read-json.mts';
 import { Hono } from 'hono';
 import { token } from './keycloak-service.mts';
 import { z } from 'zod';

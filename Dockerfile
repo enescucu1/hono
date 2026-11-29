@@ -73,4 +73,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
   CMD ["node", "-e", "require('node:https').get('https://localhost:3000/health/readiness', { rejectUnauthorized: false }, (response) => { response.resume(); process.exit(response.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"]
 
-ENTRYPOINT ["node", "dist/src/server.mjs"]
+ENTRYPOINT ["node", "dist/src/index.mjs"]

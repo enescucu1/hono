@@ -36,8 +36,8 @@ import { paths } from './config/paths.mts';
 import { prometheusRouter } from './monitoring/prometheus-router.mts';
 import { requestLogger } from './logger/request-logger.mts';
 import { responseTime } from './logger/response-time.mts';
-import { rezeptGetRouter } from './rezept/rest/rezept-get.router.mts';
-import { rezeptWriteRouter } from './rezept/rest/rezept-write.router.mts';
+import { rezeptGetRouter } from './rezept/router/rezept-router.mts';
+import { rezeptWriteRouter } from './rezept/router/rezept-write-router.mts';
 import { secureHeaders } from 'hono/secure-headers';
 import { trackMetrics } from './monitoring/prometheus-metrics.mts';
 

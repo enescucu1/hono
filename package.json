@@ -16,8 +16,8 @@
   "author": "Juergen Zimmermann <Juergen.Zimmermann@h-ka.de> (https://www.h-ka.de)",
   "type": "module",
   "scripts": {
-    "start": "node --env-file=.env src/server.mts",
-    "dev": "node --env-file=.env --watch src/server.mts",
+    "start": "node --env-file=.env src/index.mts",
+    "dev": "node --env-file=.env --watch src/index.mts",
     "test": "echo Keine Tests",
     "clean": "node --eval=\"import fs from 'node:fs/promises'; await fs.rm('dist', { recursive: true, force: true });\"",
     "lint": "oxlint",

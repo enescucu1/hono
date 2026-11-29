@@ -14,14 +14,9 @@
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import { type Rolle, pruefeToken } from '../../security/token-pruefen.mts';
-import { create, deleteById, update } from '../service/rezept-write.service.mts';
-import {
-    existsRezeptnummer,
-    find,
-    findById,
-    findZutaten,
-} from '../service/rezept-read.service.mts';
-import { geaendertesRezeptSchema, neuesRezeptSchema } from '../rest/rezept-schema.mts';
+import { create, deleteById, update } from '../service/rezept-write-service.mts';
+import { existsRezeptnummer, find, findById, findZutaten } from '../service/rezept-service.mts';
+import { geaendertesRezeptSchema, neuesRezeptSchema } from '../validation/rezept-validation.mts';
 import { GraphQLError } from 'graphql';
 import { schwierigkeitsgrad } from '../../db/schema.mts';
 import { token } from '../../security/keycloak-service.mts';
