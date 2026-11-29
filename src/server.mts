@@ -14,6 +14,7 @@
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import { app } from './app.mts';
+import { banner } from './logger/banner.mts';
 import { createSecureServer } from 'node:http2';
 import { disconnectDB } from './config/db.mts';
 import { getConfig } from './config/config.mts';
@@ -50,6 +51,8 @@ const server = serve(
         logger.info(`Der Appserver laeuft auf https://localhost:${info.port}`);
     },
 );
+
+await banner(app);
 
 // Strg+C: keine neuen Requests mehr, DB-Verbindungen schliessen
 process.on('SIGINT', () => {
