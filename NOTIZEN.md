@@ -234,6 +234,8 @@ Was die `hono.zip` hat und wie weit wir sind:
 | `feature/health-prometheus` | Health (`/health/liveness`, `/health/readiness`), Prometheus-Metriken (`/prometheus`) und Fehler-Handler im DB-Pool (11.11.) |
 | #16, #17 | Node 26.13, pnpm 12.19 und Lockfile v13, Notizen zur CI (12. und 13.11.) |
 | `feature/banner` | Banner beim Start mit Umgebung und Routentabelle (`src/logger/banner.mts`, 29.11.) |
+| #18, #19 | Banner und Lockfile-Reparatur (neue pnpm-Einstellungen), Struktur wie beim Dozenten (29.11.) |
+| `feature/dockerfile` | Dockerfile von Sai auf `rezept` umgestellt (Image-Tag, OCI-Labels), `name` in `package.json` (29.11.) |
 | `feature/struktur` | Dateistruktur wie beim Dozenten: `index.mts` statt `server.mts`, `router/`, `validation/`, Dateinamen `rezept-router.mts`, `rezept-write-router.mts`, `rezept-service.mts`, `rezept-write-service.mts`, `sendmail.mts` (29.11.) |
 
 ### REST-Schnittstelle
@@ -440,6 +442,8 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - `src/config/postgresql/server.crt` und `extras/compose/postgres/init/tls/server.crt` sind identisch und gültig bis **07.02.2027**
 - In der Zip passen die Postgres-Image-Tags nicht zusammen (`compose.yml`: `postgres:19rc1-trixie`, ReadMe: `dhi.io/postgres:19.0-debian13`). Enes startet Postgres deshalb aus dem FastAPI-Ordner mit `postgres:19beta4-trixie`
 - `ER-Diagramm.plantuml` des Dozenten war veraltet und ist für Rezept neu geschrieben
+- CI und pnpm: Am 29.11. schlug die CI mit `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` (`settings.autoDedupe`) fehl. Die CI installiert pnpm über `^12.19.0` immer in der neuesten Version, und ab 12.23 stehen vier weitere Einstellungen im Lockfile-Kopf (`autoDedupe`, `dedupeInjectedDeps`, `dedupePeerDependents`, `linkWorkspacePackages`). Das Lockfile wurde mit pnpm 12.23 neu geschrieben, es läuft mit 12.19 bis 12.25
+- Bruno: Im Runner muss die Environment `rezept` ausgewählt sein (eigenes Dropdown), sonst bekommen alle Requests mit Token 401 und die GraphQL-Folgerequests melden "Failed to parse GraphQL variables"
 - Der Banner zeigt die Routen mit `inspectRoutes` aus `hono/dev`. Hono kennt die Namen der Handler nicht (`[handler]`), deshalb gibt es nur Methode und Pfad, nicht wie bei FastAPI auch die Funktion
 - Das Script `pnpm run drizzle-kit-pull` gibt es nicht, der Befehl lautet `pnpm exec drizzle-kit pull`
 - `pnpm self-update` nur **außerhalb** des Projektordners ausführen
@@ -493,7 +497,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - [x] Health (liveness, readiness), Prometheus-Metriken und Fehler-Handler im DB-Pool (11.11., Bruno 65/65)
 - [x] Node 26.13.1, pnpm 12.20.0, Lockfile v13 und `pnpm audit` (11.11.)
 - [x] Banner beim Start (29.11.)
-- [ ] Dockerfile von Sai (Commit `07fe139` vom 17.11., direkt auf `main`) nacharbeiten: Image-Name `buch` durch `rezept` ersetzen, per Branch und Pull Request, Build mit Docker prüfen
+- [x] Dockerfile von Sai (Commit `07fe139` vom 17.11., direkt auf `main`): Image-Name `rezept` und Labels (29.11.). Der Image-Build mit `docker build --tag rezept:2026.10.1 .` ist noch nicht ausprobiert
 - [ ] Pull Requests von Sai prüfen und mergen, Code-Review und Abgabe
 - [ ] Zeiterfassung (Enes, am Ende jeder Arbeitssession) und Projektplan (Sai und Enes) in Excel pflegen
 
