@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.8
 # check=error=true
 
-# Build: docker build --tag buch:2026.10.1 .
+# Build: docker build --tag rezept:2026.10.1 .
 # Laufzeit: key.pem unter /opt/app/dist/src/config/tls/key.pem einhaengen und CLIENT_SECRET setzen.
 #           config.toml fuer Datenbank-Host und -Passwort bei Bedarf ebenfalls einhaengen.
 
@@ -72,5 +72,11 @@ EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
   CMD ["node", "-e", "require('node:https').get('https://localhost:3000/health/readiness', { rejectUnauthorized: false }, (response) => { response.resume(); process.exit(response.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"]
+
+# Anzeige bei "docker inspect ..."
+LABEL org.opencontainers.image.title="rezept" \
+  org.opencontainers.image.description="Appserver rezept mit Hono, TypeScript und Drizzle" \
+  org.opencontainers.image.version="2026.10.1" \
+  org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 ENTRYPOINT ["node", "dist/src/index.mjs"]
