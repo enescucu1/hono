@@ -13,6 +13,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+import { type cors } from 'hono/cors';
+
+// Der Typ stammt von der Middleware: so faellt ein falscher Name einer Option auf
+// (Hono kennt allowHeaders und exposeHeaders, nicht allowedHeaders und exposedHeaders)
 export const corsOptions = {
     // Access-Control-Allow-Origin (nur Requests von origin zulassen)
     origin: [
@@ -26,9 +30,9 @@ export const corsOptions = {
     // origin: true,
 
     // Access-Control-Allow-Methods
-    allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
+    allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'QUERY'],
     // Access-Control-Allow-Headers
-    allowedHeaders: [
+    allowHeaders: [
         'Origin',
         'Accept',
         'Content-Type',
@@ -37,7 +41,7 @@ export const corsOptions = {
         'Content-Length',
         'Date',
         'If-Match',
-        'If-Not-Match',
+        'If-None-Match',
         'sec-fetch-mode',
         'sec-fetch-site',
         'sec-fetch-dest',
@@ -45,7 +49,7 @@ export const corsOptions = {
     // Access-Control-Max-Age: 24 * 60 * 60
     maxAge: 86_400,
     // Access-Control-Expose-Headers
-    exposedHeaders: [
+    exposeHeaders: [
         'Content-Type',
         'Content-Length',
         'ETag',
@@ -57,4 +61,4 @@ export const corsOptions = {
         'Strict-Transport-Security',
         'X-Content-Type-Options',
     ],
-};
+} as const satisfies Parameters<typeof cors>[0];
