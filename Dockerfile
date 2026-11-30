@@ -4,6 +4,7 @@
 # Build: docker build --tag rezept:2026.10.1 .
 # Laufzeit: key.pem unter /opt/app/dist/src/config/tls/key.pem einhaengen und CLIENT_SECRET setzen.
 #           config.toml fuer Datenbank-Host und -Passwort bei Bedarf ebenfalls einhaengen.
+#           Fertig eingerichtet in extras/compose/rezept/compose.yml (docker compose up).
 
 ARG NODE_VERSION=26.13.0
 ARG PNPM_VERSION=12.19.0

@@ -1,0 +1,29 @@
+# Konfiguration des Appservers im Docker-Container. Sie ersetzt src/config/config.toml des Images.
+# Die Hosts sind die Containernamen im Docker-Netzwerk "acme-network".
+# Geheimnisse (CLIENT_SECRET) kommen aus der Datei .env, siehe compose.yml.
+
+[server]
+# HTTP 1.1 fuer curl und Bruno
+allowHTTP1 = true
+
+[db]
+host = "postgres"
+password = "p"
+# keine DB-Neuladung im Container (zusaetzlich nur bei NODE_ENV=development moeglich)
+populate = false
+
+[mail]
+host = "mail"
+# Port im Docker-Netzwerk (SMTP), nicht der veroeffentlichte Port
+port = 1025
+
+[log]
+# /tmp ist fuer den Benutzer "node" beschreibbar, das Verzeichnis wird angelegt
+dir = "/tmp/log"
+level = "info"
+pretty = true
+
+[keycloak]
+host = "keycloak"
+# Port im Docker-Netzwerk (HTTPS), auf dem Rechner ist er als 8843 veroeffentlicht
+port = 8443
