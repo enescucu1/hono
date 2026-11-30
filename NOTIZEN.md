@@ -11,7 +11,7 @@ Sai macht als Nächstes die **Integrationstests mit Vitest** für die REST-Schni
 
 Ab dem 11.11. liegen auch alle **übrigen offenen Themen** bei Sai (Docker, k6, Dokumentation, SonarQube, GitHub Actions mit Vitest und weitere), siehe Abschnitt "Offen" am Ende. Der Anwendungscode (REST, GraphQL, Keycloak, Health, Prometheus) ist fertig.
 
-**Stand 30.11. (Enes):** Vitest 5.1.0 mit `@vitest/ui` und `@vitest/coverage-istanbul` ist installiert, `vitest.config.mts` hat das Projekt `unit` (`test/unit/**/*.test.mts`, reine Logik ohne Server, DB und Keycloak) und die Scripts `test`, `test:watch`, `test:ui` und `test:coverage` gibt es. Die 54 Unit-Tests prüfen `createPage`, `parseVersion` (ETag), die Suchkriterien, die Rezept-Validierung, Problem Details und `readJson`. Sie laufen in der CI mit. **Integrationstests** (30.11.): zweites Projekt `integration` in `vitest.config.mts` (`globalSetup` prüft den Server und lädt die DB über `POST /dev/db_populate` neu, Testdateien laufen nacheinander) mit Tests für REST (`GET-id`, `GET-queryparam` inkl. QUERY, `POST`, `PUT`, `DELETE`), GraphQL (Query, Mutation) und Health. Voraussetzung: PostgreSQL, Keycloak, Mailpit und `pnpm run dev` laufen. Aufruf: `pnpm run test:integration`, alles zusammen mit `pnpm run test:all`. `pnpm test` führt nur die Unit-Tests aus (laufen in der CI). Die Schritte 1 bis 4 unten sind damit erledigt.
+**Stand 30.11. (Enes):** Vitest 5.1.0 mit `@vitest/ui` und `@vitest/coverage-istanbul` ist installiert, `vitest.config.mts` hat das Projekt `unit` (`test/unit/**/*.test.mts`, reine Logik ohne Server, DB und Keycloak) und die Scripts `test`, `test:watch`, `test:ui` und `test:coverage` gibt es. Die 57 Unit-Tests prüfen `createPage`, `parseVersion` (ETag), die Suchkriterien, die Rezept-Validierung, Problem Details, `readJson` und die CORS-Konfiguration. Sie laufen in der CI mit. **Integrationstests** (30.11.): zweites Projekt `integration` in `vitest.config.mts` (`globalSetup` prüft den Server und lädt die DB über `POST /dev/db_populate` neu, Testdateien laufen nacheinander) mit Tests für REST (`GET-id`, `GET-queryparam` inkl. QUERY, `POST`, `PUT`, `DELETE`), GraphQL (Query, Mutation) und Health. Voraussetzung: PostgreSQL, Keycloak, Mailpit und `pnpm run dev` laufen. Aufruf: `pnpm run test:integration`, alles zusammen mit `pnpm run test:all`. `pnpm test` führt nur die Unit-Tests aus (laufen in der CI). Die Schritte 1 bis 4 unten sind damit erledigt.
 
 ### Vorher prüfen
 
@@ -213,7 +213,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | Health (liveness, readiness), Prometheus | ja | ja (11.11., die Readiness prüft zusätzlich die DB) |
 | Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
 | File Upload und Download | ja | entfällt im Modell Rezept |
-| Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 54 Unit-Tests und 66 Integrationstests in der CI, lokal `pnpm run test:integration`) |
+| Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 57 Unit-Tests und 66 Integrationstests in der CI, lokal `pnpm run test:integration`) |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | k6, Projekthandbuch mit AsciiDoc und PlantUML sowie Typedoc ja (30.11.) |
 
@@ -251,7 +251,8 @@ Was die `hono.zip` hat und wie weit wir sind:
 | `feature/doku` | Projekthandbuch mit AsciiDoctor und PlantUML (`pnpm run asciidoctor`), ER-Diagramm an das Drizzle-Schema angepasst, Typedoc (`pnpm run typedoc`) (30.11.) |
 | #28 `feature/ci-integration` | GitHub Actions: zweiter Job `integration` mit PostgreSQL (TLS, Testdaten), Keycloak (Realm-Import) und Appserver, führt `pnpm run test:integration` aus (30.11.) |
 | #29 `feature/sonar-fix` | SonarQube-Lauf: unbehandeltes Promise im SIGINT-Handler behoben, `test:coverage` nur für `unit` (30.11.) |
-| `feature/sonar-doku` | Healthcheck der SonarQube-Compose-Datei ohne `wget`, NOTIZEN.md und Handbuch zu SonarQube (30.11.) |
+| #30 `feature/sonar-doku` | Healthcheck der SonarQube-Compose-Datei ohne `wget`, NOTIZEN.md und Handbuch zu SonarQube (30.11.) |
+| `feature/cors-fix` | Code-Review: CORS-Optionen hießen `allowedHeaders` und `exposedHeaders`, Hono kennt nur `allowHeaders` und `exposeHeaders`. Korrigiert, `QUERY` erlaubt, `If-None-Match` statt `If-Not-Match`, Unit-Test dazu (30.11.) |
 
 ### REST-Schnittstelle
 
@@ -504,6 +505,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - SonarQube, Healthcheck: Im Image `sonarqube:community` gibt es weder `wget` noch `curl`, der frühere Healthcheck meldete deshalb `unhealthy`, obwohl der Server lief (`docker inspect --format '{{json .State.Health.Log}}' sonarqube`). Jetzt prüft Bash über `/dev/tcp`, ob `/api/system/status` den Status `UP` liefert
 - SonarQube, Fund `typescript:S9383`: Die Oxlint-Regel `no-void` verbietet `void`, und ein Event-Handler soll nicht `async` sein. Deshalb steht im SIGINT-Handler `disconnectDB().catch(...)` mit `oxlint-disable-next-line promise/prefer-await-to-then`
 - Beim ersten Scan einer noch nicht committeten Datei meldet SonarQube `Missing blame information`. Die Warnung verschwindet nach dem Commit
+- CORS (Code-Review am 30.11.): Die Optionen in `src/config/cors-options.mts` hießen `allowedHeaders` und `exposedHeaders`. Die Middleware `hono/cors` kennt aber nur `allowHeaders` und `exposeHeaders` und ignoriert unbekannte Namen. Dadurch fehlte der Header `Access-Control-Expose-Headers`, und ein Browser-Client (Angular, React) hätte `ETag` und `Location` nicht lesen können. TypeScript meldete nichts, weil das Objekt nicht typisiert war. Jetzt steht `satisfies Parameters<typeof cors>[0]` dahinter, ein falscher Name fällt beim `pnpm run tsc` auf. Außerdem `If-Not-Match` zu `If-None-Match` und `QUERY` bei `allowMethods`. Der Unit-Test `test/unit/cors-options.test.mts` schlug mit der alten Datei fehl
 
 ## Offen
 
