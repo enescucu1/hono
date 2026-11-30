@@ -1,0 +1,70 @@
+' Copyright (C) 2019 - present Juergen Zimmermann, Hochschule Karlsruhe
+'
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+'
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License
+' along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+' Preview durch <Alt>d
+
+@startuml Router fuer Lesezugriffe
+
+interface Promise<T>
+
+package hono {
+  class Hono
+  class Context
+}
+
+package rezept {
+  package service {
+    class "rezept-service" as RezeptService << control >>
+  }
+
+  package validation {
+    object suchkriterienSchema <<Zod>>
+  }
+
+  package router #DDDDDD {
+    object rezeptGetRouter <<Hono>>
+
+    object "get('/', handler)" as getSuche <<function>>
+    object "on('QUERY', '/', handler)" as querySuche <<function>>
+    object "get('/:id', handler)" as getById <<function>>
+    object "suchen(c, eingabe)" as suchen <<function>>
+    object createPage <<function>>
+    object parseVersion <<function>>
+    object readJson <<function>>
+
+    rezeptGetRouter *-- getSuche
+    rezeptGetRouter *-- querySuche
+    rezeptGetRouter *-- getById
+
+    getSuche ..> suchen : Query-Parameter
+    querySuche ..> readJson : JSON-Body
+    querySuche ..> suchen
+    suchen ..> suchkriterienSchema
+    suchen ..> RezeptService : find()
+    suchen ..> createPage
+    getById ..> RezeptService : findById()
+    getById ..> parseVersion : If-None-Match
+  }
+}
+
+rezeptGetRouter ..> Hono
+getById ..> Context
+getById ..> Promise
+
+hide empty members
+
+footer (c) Jürgen Zimmermann, Enes Cubukcu, Sai Kujala
+
+@enduml

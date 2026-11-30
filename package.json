@@ -24,6 +24,7 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
+    "asciidoctor": "node scripts/asciidoctor.mts",
     "clean": "node --eval=\"import fs from 'node:fs/promises'; await fs.rm('dist', { recursive: true, force: true });\"",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
@@ -32,7 +33,8 @@
     "k6": "k6 run test/lasttest/script.ts",
     "sonar": "node --env-file=.env scripts/sonar-scanner.mts",
     "tsc": "tsc --pretty",
-    "tsrs": "tsrs --pretty"
+    "tsrs": "tsrs --pretty",
+    "typedoc": "pnpm dlx typedoc@0.28.20 --options typedoc.json"
   },
   "dependencies": {
     "@hono/node-server": "2.1.6",
@@ -52,6 +54,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@asciidoctor/core": "4.2.1",
     "@sonar/scan": "5.1.0",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tsconfig/node-ts": "23.6.4",
@@ -64,6 +67,7 @@
     "@types/pg": "8.23.1",
     "@vitest/coverage-istanbul": "5.1.0",
     "@vitest/ui": "5.1.0",
+    "asciidoctor-kroki": "2.0.0",
     "drizzle-kit": "1.0.0-rc.5",
     "globals": "17.14.0",
     "oxfmt": "0.77.0",

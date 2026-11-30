@@ -1,0 +1,70 @@
+' Copyright (C) 2019 - present Juergen Zimmermann, Hochschule Karlsruhe
+'
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+'
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License
+' along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+' Preview durch <Alt>d
+
+@startuml Anwendungskern fuer Lesezugriffe
+
+interface Promise<T>
+interface Readonly<T> <<type>>
+
+package config {
+  object db <<singleton, Drizzle>>
+}
+
+package db.schema {
+  object rezeptTable <<table>>
+  object titelTable <<table>>
+  object zutatTable <<table>>
+}
+
+package rezept {
+  package service #DDDDDD {
+    class Slice<T> <<type>> {
+      content: T[]
+      totalElements: number
+    }
+
+    class Suchkriterien <<type>> {
+      titel?: string
+      schwierigkeit?: EINFACH | MITTEL | SCHWER
+      vegetarisch?: boolean
+      page: number
+      size: number
+    }
+
+    class "rezept-service" as RezeptService << control >> {
+      + async findById(id: number): Promise<Rezept | undefined>
+      + async find(suchkriterien: Suchkriterien): Promise<Slice<Rezept>>
+      + async findZutaten(rezeptId: number): Promise<Zutat[]>
+      + async existsRezeptnummer(rezeptnummer: string): Promise<boolean>
+    }
+
+    RezeptService ..> Suchkriterien
+    RezeptService ..> Slice
+    RezeptService .up.> Promise
+    RezeptService .up.> Readonly
+    RezeptService ..> db
+    RezeptService ..> rezeptTable
+    RezeptService ..> titelTable
+    RezeptService ..> zutatTable
+  }
+}
+
+hide empty members
+
+footer (c) Jürgen Zimmermann, Enes Cubukcu, Sai Kujala
+
+@enduml

@@ -1,0 +1,67 @@
+' Copyright (C) 2019 - present Juergen Zimmermann, Hochschule Karlsruhe
+'
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+'
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License
+' along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+' Preview durch <Alt>d
+
+@startuml Komponenten
+
+left to right direction
+
+actor "REST-Client\n(Bruno, k6, Vitest)" as rest
+actor "GraphQL-Client" as graphql
+
+node "Hono" {
+  [Middleware\nsecureHeaders, cors, compress,\ntrackMetrics, Logger] as middleware
+  [rezeptGetRouter\nrezeptWriteRouter] as restRouter
+  [graphqlRouter\n(GraphQL Yoga)] as graphqlRouter
+  [authRouter] as authRouter
+  [healthRouter\nprometheusRouter] as adminRouter
+  [rolesRequired\npruefeToken (jose)] as security
+  [Zod\nValidierung] as validation
+  [rezept-service\nrezept-write-service] as service
+  [sendmail\n(Nodemailer)] as mail
+  [Drizzle ORM] as drizzle
+}
+
+database "PostgreSQL" as postgres
+node "Keycloak" as keycloak
+node "Mailpit" as mailpit
+node "Prometheus" as prometheus
+
+rest --> middleware
+graphql --> middleware
+middleware --> restRouter : /rest
+middleware --> graphqlRouter : /graphql
+middleware --> authRouter : /auth
+middleware --> adminRouter : /health, /prometheus
+
+restRouter --> validation
+restRouter --> security : POST, PUT, DELETE
+graphqlRouter --> validation
+graphqlRouter --> security : Mutation
+restRouter --> service
+graphqlRouter --> service
+authRouter --> keycloak : Token holen
+security --> keycloak : öffentliche Schlüssel (JWKS)
+service --> drizzle
+service --> mail : nach dem COMMIT
+drizzle --> postgres
+adminRouter --> postgres : select 1
+mail --> mailpit : SMTP
+prometheus --> adminRouter : scrape
+
+footer (c) Jürgen Zimmermann, Enes Cubukcu, Sai Kujala
+
+@enduml

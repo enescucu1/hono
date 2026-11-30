@@ -10,7 +10,8 @@ package-lock.json
 # Generierte Dateien
 src/generated
 build
-extras/doc/html/*
+extras/doc/projekthandbuch/html/*
+extras/doc/api
 extras/doc/ReadMe.html
 temp
 tmp

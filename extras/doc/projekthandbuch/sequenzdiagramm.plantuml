@@ -1,0 +1,56 @@
+' Copyright (C) 2019 - present Juergen Zimmermann, Hochschule Karlsruhe
+'
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+'
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License
+' along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+' Preview durch <Alt>d
+
+@startuml Sequenzdiagramm POST
+
+actor Client
+participant "Hono\nMiddleware" as Middleware
+participant "rezeptWriteRouter" as Router
+participant "rolesRequired\npruefeToken" as Security
+participant "Keycloak" as Keycloak
+participant "neuesRezeptSchema\n(Zod)" as Zod
+participant "rezept-service" as Service
+participant "rezept-write-service" as WriteService
+database "PostgreSQL" as DB
+participant "sendmail" as Mail
+
+Client -> Middleware : POST /rest\nAuthorization: Bearer <Token>\nJSON-Body
+Middleware -> Router : Request
+Router -> Security : rolesRequired('admin', 'user')
+Security -> Keycloak : JWKS (nur beim ersten Token)
+Keycloak --> Security : öffentliche Schlüssel
+Security --> Router : ok (sonst 401 oder 403)
+
+Router -> Zod : safeParse(body)
+Zod --> Router : Rezept (sonst 400 oder 422)
+Router -> Service : existsRezeptnummer(rezeptnummer)
+Service -> DB : SELECT id WHERE rezeptnummer
+DB --> Service : keine Zeile
+Service --> Router : false (sonst 422)
+
+Router -> WriteService : create(rezept)
+WriteService -> DB : BEGIN
+WriteService -> DB : INSERT rezept, titel, zutat
+WriteService -> DB : COMMIT
+DB --> WriteService : ID
+WriteService -> Mail : sendNeuesRezeptMail()
+WriteService --> Router : ID
+Router --> Client : 201 Created\nLocation: https://localhost:3000/rest/<ID>
+
+footer (c) Jürgen Zimmermann, Enes Cubukcu, Sai Kujala
+
+@enduml

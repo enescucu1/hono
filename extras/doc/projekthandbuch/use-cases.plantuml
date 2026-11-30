@@ -1,0 +1,49 @@
+' Copyright (C) 2019 - present Juergen Zimmermann, Hochschule Karlsruhe
+'
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+'
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License
+' along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+' Preview durch <Alt>d
+
+@startuml Use Cases
+
+left to right direction
+
+actor "Gast" as gast
+actor "Benutzer\n(Rolle user)" as user
+actor "Administrator\n(Rolle admin)" as admin
+
+user -up-|> gast
+admin -up-|> user
+
+rectangle "Rezept-Server" {
+  usecase "Rezept suchen\n(Titel, Schwierigkeit, vegetarisch)" as suchen
+  usecase "Rezept lesen\n(mit Titel und Zutaten)" as lesen
+  usecase "Rezept anlegen" as anlegen
+  usecase "Rezept ändern" as aendern
+  usecase "Rezept löschen" as loeschen
+  usecase "Access Token holen" as token
+  usecase "Health und Metriken\nabfragen" as health
+}
+
+gast --> suchen
+gast --> lesen
+gast --> token
+gast --> health
+user --> anlegen
+user --> aendern
+admin --> loeschen
+
+footer (c) Jürgen Zimmermann, Enes Cubukcu, Sai Kujala
+
+@enduml

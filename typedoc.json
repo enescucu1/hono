@@ -1,0 +1,10 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src"],
+  "entryPointStrategy": "expand",
+  "exclude": ["**/*.test.mts"],
+  "out": "extras/doc/api",
+  "tsconfig": "tsconfig.json",
+  "excludePrivate": true,
+  "validation": { "invalidLink": true, "notExported": false }
+}

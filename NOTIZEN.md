@@ -215,7 +215,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | File Upload und Download | ja | entfällt im Modell Rezept |
 | Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 54 Unit-Tests in der CI, Integrationstests mit `pnpm run test:integration`) |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
-| Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | k6 ja (30.11.), AsciiDoc/PlantUML/Typedoc offen |
+| Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | k6, Projekthandbuch mit AsciiDoc und PlantUML sowie Typedoc ja (30.11.) |
 
 ## Stand der Arbeit
 
@@ -245,6 +245,10 @@ Was die `hono.zip` hat und wie weit wir sind:
 | `feature/dockerfile` | Dockerfile von Sai auf `rezept` umgestellt (Image-Tag, OCI-Labels), `name` in `package.json` (29.11.) |
 | `feature/compose` | Compose-Ordner `extras/compose/rezept`: Image `rezept:2026.10.1` als Container im Netzwerk `acme-network` mit `config.toml` für den Container (30.11.) |
 | `feature/struktur` | Dateistruktur wie beim Dozenten: `index.mts` statt `server.mts`, `router/`, `validation/`, Dateinamen `rezept-router.mts`, `rezept-write-router.mts`, `rezept-service.mts`, `rezept-write-service.mts`, `sendmail.mts` (29.11.) |
+| #24 `feature/vitest` | Vitest 5.1 mit Unit-Tests (54 Tests), Abdeckung mit Istanbul und Unit-Tests in der CI (30.11.) |
+| #25 `feature/vitest-integration` | Integrationstests mit Vitest für REST und GraphQL gegen den laufenden Server, 66 Tests (30.11.) |
+| #26 `feature/k6-sonar` | k6-Lasttest (`pnpm run k6`) und SonarQube-Anbindung (`pnpm run sonar`) (30.11.) |
+| `feature/doku` | Projekthandbuch mit AsciiDoctor und PlantUML (`pnpm run asciidoctor`), ER-Diagramm an das Drizzle-Schema angepasst, Typedoc (`pnpm run typedoc`) (30.11.) |
 
 ### REST-Schnittstelle
 
@@ -523,7 +527,7 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 - [x] Lasttests mit Grafana k6 (30.11., `test/lasttest/script.ts`, Aufruf `pnpm run k6`, Installation `winget install k6 --source winget`)
 - [x] SonarQube vorbereitet (30.11., `extras/compose/sonarqube/compose.yml`, `sonar-project.properties`, `pnpm run sonar` mit `SONAR_TOKEN` in `.env`)
 - [ ] OWASP Dependency Check und SonarQube (`pnpm audit` ist erledigt, siehe Beobachtungen)
-- [ ] PlantUML-Diagramme und Dokumentation (AsciiDoctor)
+- [x] PlantUML-Diagramme und Dokumentation (30.11., `extras/doc/projekthandbuch`, `pnpm run asciidoctor`, API-Doku mit `pnpm run typedoc`)
 - [ ] `.env.example` ohne Secrets ins Repository
 - [ ] Regeln in `oxlint.config.mts` ergänzen: `no-var`, `prefer-const`, `@stylistic/quotes` (single), `prefer-destructuring`. Mit `pnpm exec oxlint --rules` prüfen, ob es eine Regel gegen Enums gibt
 - [ ] Docker-Images für Node 26.13 und Bun 1.4.4 klären (Node und pnpm sind lokal aktualisiert)
