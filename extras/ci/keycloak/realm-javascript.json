@@ -1,0 +1,80 @@
+{
+  "realm": "javascript",
+  "enabled": true,
+  "sslRequired": "external",
+  "accessTokenLifespan": 1800,
+  "accessTokenLifespanForImplicitFlow": 1800,
+  "ssoSessionIdleTimeout": 3600,
+  "roles": {
+    "client": {
+      "javascript-client": [
+        {
+          "name": "admin",
+          "description": "Administrator"
+        },
+        {
+          "name": "user",
+          "description": "Benutzer"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "javascript-client",
+      "name": "JavaScript Client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "ci-nur-fuer-tests",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "rootUrl": "https://localhost:3000",
+      "redirectUris": ["*"],
+      "webOrigins": ["+"]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@acme.com",
+      "firstName": "JavaScript",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "p",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "javascript-client": ["admin"],
+        "account": ["view-profile", "manage-account"]
+      }
+    },
+    {
+      "username": "user",
+      "email": "user@acme.com",
+      "firstName": "JavaScript",
+      "lastName": "User",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "p",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "javascript-client": ["user"],
+        "account": ["view-profile", "manage-account"]
+      }
+    }
+  ]
+}

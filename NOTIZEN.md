@@ -213,7 +213,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | Health (liveness, readiness), Prometheus | ja | ja (11.11., die Readiness prüft zusätzlich die DB) |
 | Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
 | File Upload und Download | ja | entfällt im Modell Rezept |
-| Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 54 Unit-Tests in der CI, Integrationstests mit `pnpm run test:integration`) |
+| Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 54 Unit-Tests und 66 Integrationstests in der CI, lokal `pnpm run test:integration`) |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | k6, Projekthandbuch mit AsciiDoc und PlantUML sowie Typedoc ja (30.11.) |
 
@@ -249,6 +249,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | #25 `feature/vitest-integration` | Integrationstests mit Vitest für REST und GraphQL gegen den laufenden Server, 66 Tests (30.11.) |
 | #26 `feature/k6-sonar` | k6-Lasttest (`pnpm run k6`) und SonarQube-Anbindung (`pnpm run sonar`) (30.11.) |
 | `feature/doku` | Projekthandbuch mit AsciiDoctor und PlantUML (`pnpm run asciidoctor`), ER-Diagramm an das Drizzle-Schema angepasst, Typedoc (`pnpm run typedoc`) (30.11.) |
+| `feature/ci-integration` | GitHub Actions: zweiter Job `integration` mit PostgreSQL (TLS, Testdaten), Keycloak (Realm-Import) und Appserver, führt `pnpm run test:integration` aus (30.11.) |
 
 ### REST-Schnittstelle
 
@@ -522,7 +523,7 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 
 - [x] Vitest-Gerüst und Unit-Tests (30.11., `pnpm test`)
 - [x] Vitest-Integrationstests (30.11., `pnpm run test:integration`, Token von `POST /auth/token`)
-- [ ] GitHub Actions: ergänzen um Vitest (brauchen PostgreSQL, Keycloak und den Appserver)
+- [x] GitHub Actions: Vitest-Integrationstests im zweiten Job `integration` (30.11.: PostgreSQL und Keycloak als Container, Realm-Import `extras/ci/keycloak/realm-javascript.json`, Init-Skript `extras/ci/postgres/init-ci.sh`, Appserver per `node src/index.mts`), siehe `extras/ci/ReadMe.md`
 - [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
 - [x] Lasttests mit Grafana k6 (30.11., `test/lasttest/script.ts`, Aufruf `pnpm run k6`, Installation `winget install k6 --source winget`)
 - [x] SonarQube vorbereitet (30.11., `extras/compose/sonarqube/compose.yml`, `sonar-project.properties`, `pnpm run sonar` mit `SONAR_TOKEN` in `.env`)

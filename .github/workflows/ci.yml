@@ -1,5 +1,6 @@
 # Continuous Integration: bei jedem Push auf main und bei jedem Pull Request
 # werden Formatierung (Oxfmt), Lint (Oxlint), Typpruefung (tsc) und die Unit-Tests (Vitest) ausgefuehrt.
+# Ein zweiter Job startet PostgreSQL, Keycloak und den Appserver und fuehrt die Integrationstests aus.
 name: CI
 
 on:
@@ -59,6 +60,117 @@ jobs:
         run: pnpm run tsc
 
       # Unit-Tests ohne Datenbank, Keycloak und Appserver. Die Integrationstests brauchen sie und laufen
-      # deshalb (noch) nicht in der CI
+      # deshalb im Job "integration"
       - name: Unit-Tests (Vitest)
         run: pnpm run test
+
+  integration:
+    name: Integrationstests (Vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v7.0.1
+
+      - name: pnpm installieren
+        id: pnpm
+        uses: pnpm/action-setup@v6.1.1
+
+      - name: pnpm an den Anfang des PATH setzen
+        run: echo "${{ steps.pnpm.outputs.bin_dest }}" >> "$GITHUB_PATH"
+
+      - name: Node.js installieren
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Abhaengigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      # Selbst-signiertes Zertifikat nur fuer diesen Lauf. Es dient fuer den Appserver (src/config/tls),
+      # PostgreSQL und Keycloak. Der Schluessel ist nur auf dem Runner und wird nicht gespeichert.
+      - name: Zertifikat erzeugen
+        run: |
+          mkdir -p "$RUNNER_TEMP/certs"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
+            -keyout "$RUNNER_TEMP/certs/server.key" -out "$RUNNER_TEMP/certs/server.crt"
+          chmod 644 "$RUNNER_TEMP/certs/server.key"
+          cp "$RUNNER_TEMP/certs/server.key" src/config/tls/key.pem
+          cp "$RUNNER_TEMP/certs/server.crt" src/config/tls/certificate.crt
+
+      # Das Skript init-ci.sh richtet beim ersten Start TLS, DB, User, Tablespace, Schema, Tabellen und
+      # Testdaten ein (wie extras/compose/postgres/ReadMe.md). Der Tablespace liegt in einem tmpfs.
+      - name: PostgreSQL starten
+        run: |
+          chmod +x extras/ci/postgres/init-ci.sh
+          docker run --detach --name postgres \
+            --publish 5432:5432 \
+            --env POSTGRES_PASSWORD=p \
+            --tmpfs /tablespace:rw,mode=1777 \
+            --volume "$PWD/extras/compose/postgres/init:/init:ro" \
+            --volume "$PWD/extras/ci/postgres/init-ci.sh:/docker-entrypoint-initdb.d/init-ci.sh:ro" \
+            --volume "$RUNNER_TEMP/certs:/certs:ro" \
+            postgres:19rc1-trixie
+
+      # Realm "javascript" mit Client, Rollen "admin" und "user" sowie den Benutzern admin und user
+      # (Passwort "p") wird beim Start importiert, siehe extras/ci/keycloak/realm-javascript.json
+      - name: Keycloak starten
+        run: |
+          docker run --detach --name keycloak \
+            --publish 8843:8843 \
+            --env KC_BOOTSTRAP_ADMIN_USERNAME=tmp \
+            --env KC_BOOTSTRAP_ADMIN_PASSWORD=p \
+            --env KC_HTTPS_PORT=8843 \
+            --env KC_HTTPS_CERTIFICATE_FILE=/certs/server.crt \
+            --env KC_HTTPS_CERTIFICATE_KEY_FILE=/certs/server.key \
+            --volume "$RUNNER_TEMP/certs:/certs:ro" \
+            --volume "$PWD/extras/ci/keycloak/realm-javascript.json:/opt/keycloak/data/import/realm-javascript.json:ro" \
+            quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
+
+      # Bis zu 3 Minuten warten. Bei PostgreSQL zaehlt nur die Verbindung per TCP: waehrend der
+      # Einrichtung laeuft ein temporaerer Server, der nur den UNIX-Socket anbietet.
+      - name: Auf PostgreSQL und Keycloak warten
+        run: |
+          for i in $(seq 1 90); do
+            docker exec postgres pg_isready --host=localhost --username=postgres && break
+            sleep 2
+          done
+          docker exec postgres pg_isready --host=localhost --username=postgres
+          for i in $(seq 1 90); do
+            curl --insecure --silent --fail --output /dev/null https://localhost:8843/realms/javascript && break
+            sleep 2
+          done
+          curl --insecure --silent --fail --output /dev/null https://localhost:8843/realms/javascript
+
+      # NODE_ENV=development: nur dann gibt es /dev/db_populate, womit die Tests die DB neu laden.
+      # CLIENT_SECRET gehoert zum Client in realm-javascript.json und gilt nur fuer die CI.
+      - name: Appserver starten und Integrationstests ausfuehren
+        env:
+          NODE_ENV: development
+          CLIENT_SECRET: ci-nur-fuer-tests
+          NODE_TLS_REJECT_UNAUTHORIZED: "0"
+        run: |
+          node src/index.mts > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 30); do
+            curl --insecure --silent --fail --output /dev/null https://localhost:3000/health/readiness && break
+            sleep 2
+          done
+          curl --insecure --silent --fail https://localhost:3000/health/readiness
+          pnpm run test:integration
+
+      - name: Logs ausgeben (nur bei Fehlern)
+        if: failure()
+        run: |
+          echo "::group::Appserver"
+          cat "$RUNNER_TEMP/server.log" || true
+          echo "::endgroup::"
+          echo "::group::PostgreSQL"
+          docker logs postgres || true
+          echo "::endgroup::"
+          echo "::group::Keycloak"
+          docker logs keycloak || true
+          echo "::endgroup::"
