@@ -215,7 +215,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | File Upload und Download | ja | entfällt im Modell Rezept |
 | Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 54 Unit-Tests in der CI, Integrationstests mit `pnpm run test:integration`) |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
-| Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | offen |
+| Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | k6 ja (30.11.), AsciiDoc/PlantUML/Typedoc offen |
 
 ## Stand der Arbeit
 
@@ -520,7 +520,8 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 - [x] Vitest-Integrationstests (30.11., `pnpm run test:integration`, Token von `POST /auth/token`)
 - [ ] GitHub Actions: ergänzen um Vitest (brauchen PostgreSQL, Keycloak und den Appserver)
 - [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
-- [ ] Lasttests mit Grafana k6
+- [x] Lasttests mit Grafana k6 (30.11., `test/lasttest/script.ts`, Aufruf `pnpm run k6`, Installation `winget install k6 --source winget`)
+- [x] SonarQube vorbereitet (30.11., `extras/compose/sonarqube/compose.yml`, `sonar-project.properties`, `pnpm run sonar` mit `SONAR_TOKEN` in `.env`)
 - [ ] OWASP Dependency Check und SonarQube (`pnpm audit` ist erledigt, siehe Beobachtungen)
 - [ ] PlantUML-Diagramme und Dokumentation (AsciiDoctor)
 - [ ] `.env.example` ohne Secrets ins Repository
