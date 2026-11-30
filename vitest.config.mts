@@ -15,6 +15,10 @@
 
 import { defineConfig } from 'vitest/config';
 
+// globalSetup laeuft im Hauptprozess, nicht in den Workern
+// oxlint-disable-next-line node/no-process-env
+process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';
+
 // https://vitest.dev/config
 // oxlint-disable-next-line import/no-default-export
 export default defineConfig({
@@ -31,6 +35,28 @@ export default defineConfig({
 
                     // https://vitest.dev/config/testtimeout.html
                     testTimeout: 1_000,
+                },
+            },
+            {
+                test: {
+                    name: 'integration',
+
+                    // rufen den LAUFENDEN Server auf: PostgreSQL, Keycloak und "pnpm run dev" muessen laufen
+                    include: ['test/integration/**/*.test.mts'],
+
+                    // Server pruefen und die DB neu laden, einmal vor allen Integrationstests
+                    // https://vitest.dev/config/globalsetup.html
+                    globalSetup: ['test/integration/setup.global.mts'],
+
+                    // selbst-signiertes Zertifikat des Servers
+                    env: { NODE_TLS_REJECT_UNAUTHORIZED: '0' },
+
+                    // alle Tests teilen sich eine DB: Testdateien nacheinander
+                    // https://vitest.dev/config/fileparallelism.html
+                    fileParallelism: false,
+
+                    testTimeout: 10_000,
+                    hookTimeout: 30_000,
                 },
             },
         ],

@@ -11,7 +11,7 @@ Sai macht als Nächstes die **Integrationstests mit Vitest** für die REST-Schni
 
 Ab dem 11.11. liegen auch alle **übrigen offenen Themen** bei Sai (Docker, k6, Dokumentation, SonarQube, GitHub Actions mit Vitest und weitere), siehe Abschnitt "Offen" am Ende. Der Anwendungscode (REST, GraphQL, Keycloak, Health, Prometheus) ist fertig.
 
-**Stand 30.11. (Enes):** Vitest 5.1.0 mit `@vitest/ui` und `@vitest/coverage-istanbul` ist installiert, `vitest.config.mts` hat das Projekt `unit` (`test/unit/**/*.test.mts`, reine Logik ohne Server, DB und Keycloak) und die Scripts `test`, `test:watch`, `test:ui` und `test:coverage` gibt es. Die 54 Unit-Tests prüfen `createPage`, `parseVersion` (ETag), die Suchkriterien, die Rezept-Validierung, Problem Details und `readJson`. Sie laufen in der CI mit. Für die **Integrationstests** fehlt nur noch das zweite Projekt `integration` in `vitest.config.mts` (Include `test/integration/**/*.test.mts`, `globalSetup` und `NODE_TLS_REJECT_UNAUTHORIZED=0`) und die Tests selbst. Die Schritte 1 bis 4 unten sind damit erledigt.
+**Stand 30.11. (Enes):** Vitest 5.1.0 mit `@vitest/ui` und `@vitest/coverage-istanbul` ist installiert, `vitest.config.mts` hat das Projekt `unit` (`test/unit/**/*.test.mts`, reine Logik ohne Server, DB und Keycloak) und die Scripts `test`, `test:watch`, `test:ui` und `test:coverage` gibt es. Die 54 Unit-Tests prüfen `createPage`, `parseVersion` (ETag), die Suchkriterien, die Rezept-Validierung, Problem Details und `readJson`. Sie laufen in der CI mit. **Integrationstests** (30.11.): zweites Projekt `integration` in `vitest.config.mts` (`globalSetup` prüft den Server und lädt die DB über `POST /dev/db_populate` neu, Testdateien laufen nacheinander) mit Tests für REST (`GET-id`, `GET-queryparam` inkl. QUERY, `POST`, `PUT`, `DELETE`), GraphQL (Query, Mutation) und Health. Voraussetzung: PostgreSQL, Keycloak, Mailpit und `pnpm run dev` laufen. Aufruf: `pnpm run test:integration`, alles zusammen mit `pnpm run test:all`. `pnpm test` führt nur die Unit-Tests aus (laufen in der CI). Die Schritte 1 bis 4 unten sind damit erledigt.
 
 ### Vorher prüfen
 
@@ -213,7 +213,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | Health (liveness, readiness), Prometheus | ja | ja (11.11., die Readiness prüft zusätzlich die DB) |
 | Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
 | File Upload und Download | ja | entfällt im Modell Rezept |
-| Unit-Tests und Integrationstests mit Vitest | ja | Unit-Tests ja (30.11., 54 Tests, in der CI), Integrationstests offen |
+| Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 54 Unit-Tests in der CI, Integrationstests mit `pnpm run test:integration`) |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | offen |
 
@@ -517,7 +517,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrige übernimmt Sai, jeweils als eigener Branch mit Pull Request (wie bei Enes, siehe "Stand der Arbeit"):
 
 - [x] Vitest-Gerüst und Unit-Tests (30.11., `pnpm test`)
-- [ ] Vitest-Integrationstests (siehe oben), mit Token von `POST /auth/token` für die schreibenden Tests, danach `pnpm test`
+- [x] Vitest-Integrationstests (30.11., `pnpm run test:integration`, Token von `POST /auth/token`)
 - [ ] GitHub Actions: ergänzen um Vitest (brauchen PostgreSQL, Keycloak und den Appserver)
 - [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
 - [ ] Lasttests mit Grafana k6

@@ -403,7 +403,7 @@ export default defineConfig({
             files: [
                 'src/*/service/**/*.test.mts',
                 'test/unit/**/*.test.mts',
-                'test/integration/**/*.test.mts',
+                'test/integration/**/*.mts',
             ],
 
             plugins: ['vitest', 'import'],
@@ -411,6 +411,7 @@ export default defineConfig({
                 // Testdaten und Erwartungswerte sind Zahlen, lange describe-Bloecke sind ueblich
                 'no-magic-numbers': 'off',
                 'max-lines-per-function': 'off',
+                'arrow-body-style': 'off',
                 'vitest/consistent-test-it': ['error', { withinDescribe: 'test' }],
                 'vitest/max-expects': 'off',
                 'vitest/no-conditional-in-test': 'off',
