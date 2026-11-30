@@ -400,10 +400,17 @@ export default defineConfig({
 
     overrides: [
         {
-            files: ['src/*/service/**/*.test.mts', 'test/integration/*/*.test.mts'],
+            files: [
+                'src/*/service/**/*.test.mts',
+                'test/unit/**/*.test.mts',
+                'test/integration/**/*.test.mts',
+            ],
 
             plugins: ['vitest', 'import'],
             rules: {
+                // Testdaten und Erwartungswerte sind Zahlen, lange describe-Bloecke sind ueblich
+                'no-magic-numbers': 'off',
+                'max-lines-per-function': 'off',
                 'vitest/consistent-test-it': ['error', { withinDescribe: 'test' }],
                 'vitest/max-expects': 'off',
                 'vitest/no-conditional-in-test': 'off',

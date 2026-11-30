@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import { type Slice } from '../service/rezept-service.mts';
+import { type Slice } from '../service/slice.mts';
 
 // Antwort bei der Suche (wie beim Dozenten): die Rezepte der Seite und Angaben zur Pagination
 export type Page<T> = {

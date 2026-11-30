@@ -1,5 +1,5 @@
 # Continuous Integration: bei jedem Push auf main und bei jedem Pull Request
-# werden Formatierung (Oxfmt), Lint (Oxlint) und Typpruefung (tsc) ausgefuehrt.
+# werden Formatierung (Oxfmt), Lint (Oxlint), Typpruefung (tsc) und die Unit-Tests (Vitest) ausgefuehrt.
 name: CI
 
 on:
@@ -57,3 +57,8 @@ jobs:
 
       - name: Typpruefung (tsc)
         run: pnpm run tsc
+
+      # Unit-Tests ohne Datenbank, Keycloak und Appserver. Die Integrationstests brauchen sie und laufen
+      # deshalb (noch) nicht in der CI
+      - name: Unit-Tests (Vitest)
+        run: pnpm run test

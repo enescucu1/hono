@@ -15,6 +15,7 @@
 
 import { and, count, eq, ilike } from 'drizzle-orm';
 import { rezeptTable, schwierigkeitsgrad, titelTable } from '../../db/schema.mts';
+import { type Slice } from './slice.mts';
 import { db } from '../../config/db.mts';
 
 type Schwierigkeit = (typeof schwierigkeitsgrad.enumValues)[number];
@@ -27,12 +28,6 @@ export type Suchkriterien = Readonly<{
     page: number;
     // Anzahl der Rezepte pro Seite
     size: number;
-}>;
-
-// Ausschnitt aus den Treffern: die Rezepte der Seite und die Anzahl aller Treffer
-export type Slice<T> = Readonly<{
-    content: T[];
-    totalElements: number;
 }>;
 
 // Suche mit der Rezept-ID, einschliesslich Titel (1:1) und Zutaten (1:n)
