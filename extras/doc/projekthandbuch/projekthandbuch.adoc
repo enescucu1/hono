@@ -268,7 +268,7 @@ Debuggen.
 | `pnpm test`: Tests ohne Server, Datenbank und Keycloak, auch in der CI
 
 | Vitest, Integrationstests
-| `pnpm run test:integration`: REST und GraphQL gegen den laufenden Server, mit Token von `/auth/token`
+| `pnpm run test:integration`: REST und GraphQL gegen den laufenden Server, mit Token von `/auth/token`, auch in der CI (Job `integration`)
 
 | Vitest, Abdeckung
 | `pnpm run test:coverage`: Bericht in `coverage` (HTML und `lcov.info`)
@@ -284,8 +284,10 @@ Debuggen.
 
 Formatierung (`pnpm run fmt:check`, Oxfmt), Lint (`pnpm run lint`, Oxlint),
 Typprüfung (`pnpm run tsc`) und Unit-Tests laufen bei jedem Push auf `main` und
-bei jedem Pull Request in GitHub Actions. SonarQube ist vorbereitet
-(`pnpm run sonar`) und läuft lokal.
+bei jedem Pull Request in GitHub Actions. Ein zweiter Job startet PostgreSQL
+(mit TLS und den Testdaten), Keycloak (Realm `javascript` mit den Benutzern
+`admin` und `user`) und den Appserver und führt die Integrationstests aus.
+SonarQube ist vorbereitet (`pnpm run sonar`) und läuft lokal.
 
 === API-Dokumentation mit Typedoc
 
