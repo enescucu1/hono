@@ -249,7 +249,9 @@ Was die `hono.zip` hat und wie weit wir sind:
 | #25 `feature/vitest-integration` | Integrationstests mit Vitest für REST und GraphQL gegen den laufenden Server, 66 Tests (30.11.) |
 | #26 `feature/k6-sonar` | k6-Lasttest (`pnpm run k6`) und SonarQube-Anbindung (`pnpm run sonar`) (30.11.) |
 | `feature/doku` | Projekthandbuch mit AsciiDoctor und PlantUML (`pnpm run asciidoctor`), ER-Diagramm an das Drizzle-Schema angepasst, Typedoc (`pnpm run typedoc`) (30.11.) |
-| `feature/ci-integration` | GitHub Actions: zweiter Job `integration` mit PostgreSQL (TLS, Testdaten), Keycloak (Realm-Import) und Appserver, führt `pnpm run test:integration` aus (30.11.) |
+| #28 `feature/ci-integration` | GitHub Actions: zweiter Job `integration` mit PostgreSQL (TLS, Testdaten), Keycloak (Realm-Import) und Appserver, führt `pnpm run test:integration` aus (30.11.) |
+| #29 `feature/sonar-fix` | SonarQube-Lauf: unbehandeltes Promise im SIGINT-Handler behoben, `test:coverage` nur für `unit` (30.11.) |
+| `feature/sonar-doku` | Healthcheck der SonarQube-Compose-Datei ohne `wget`, NOTIZEN.md und Handbuch zu SonarQube (30.11.) |
 
 ### REST-Schnittstelle
 
@@ -497,6 +499,11 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - `expires_in` im Token ist nicht immer 1800: Keycloak rechnet die Restlaufzeit auf die Sekunde, und Bruno bekam am 11.11. einmal 1799. Assertions und Tests deshalb mit einem Bereich prüfen (`gte 1790` und `lte 1800`, bei `refresh_expires_in` entsprechend um 3600)
 - `pnpm audit` meldet am 11.11. eine moderate Schwachstelle (`GHSA-g3hv-75wg-m249`, `minimatch` in `@stylistic/eslint-plugin > eslint`). Sie betrifft nur ein Entwicklungswerkzeug, ausnutzbar ist sie nur mit von außen bestimmten Glob-Mustern, und einen Fix gibt es erst mit `minimatch` 11 (`eslint` 10.14 nutzt noch Version 10). Wie beim Dozenten (`GHSA-ggr8-5vv4-36mx`) steht sie in `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`. Beim nächsten Update von `eslint` oder `@stylistic/eslint-plugin` prüfen, ob der Eintrag noch nötig ist
 - CI und pnpm-Version: Die GitHub-Action `pnpm/action-setup` installiert die Version aus `devEngines.packageManager.version` der `package.json`. Am 12.11. stand dort noch `^12.18.0`, die CI nutzte deshalb pnpm 12.18.0 und brach bei `lockfile: format: v13` in `pnpm-workspace.yaml` mit `ERR_PNPM_INVALID_SETTING ... LockfileSetting` ab (die Einstellung kennt erst pnpm 12.19). Der Fehler zeigte sich im Schritt "Node.js installieren", der als Erster `pnpm` aufruft (`cache: pnpm`). Lokal fiel es nicht auf, weil dort pnpm 12.20 läuft. Bei jeder Einstellung in `pnpm-workspace.yaml`, die nur neuere pnpm-Versionen kennen, also die Mindestversion in der `package.json` mit anheben
+- SonarQube (30.11.): `docker compose -f extras/compose/sonarqube/compose.yml up -d`, nach ca. einer Minute http://localhost:9000, erste Anmeldung `admin` / `admin` mit neuem Passwort. Das Token (My Account > Security) hat den Typ **Global Analysis Token**, weil der Scanner das Projekt `rezept` beim ersten Lauf selbst anlegt (ein Project Analysis Token braucht ein vorhandenes Projekt). Es steht nur in der `.env` als `SONAR_TOKEN`. Der erste Scan lädt JRE, Scanner-Engine und eine Node-Laufzeit und braucht deshalb länger, nicht mit Strg+C abbrechen. Reihenfolge: `pnpm run test:coverage`, dann `pnpm run sonar`
+- SonarQube, Abdeckung: `pnpm run test:coverage` startet nur das Vitest-Projekt `unit` (mit `integration` bricht das Setup ohne laufenden Server ab, und die Abdeckung ist 0). Die Unit-Tests decken ihre sieben Dateien zu 100 % ab, SonarQube rechnet aber mit allen 522 Zeilen des Quellcodes und zeigt deshalb 4,4 %. Router, Services und Repository testen nur die Integrationstests, deren Server als eigener Prozess läuft und von Istanbul nicht gemessen wird. Das Quality Gate bewertet bei Community Build nur neuen Code und ist bestanden
+- SonarQube, Healthcheck: Im Image `sonarqube:community` gibt es weder `wget` noch `curl`, der frühere Healthcheck meldete deshalb `unhealthy`, obwohl der Server lief (`docker inspect --format '{{json .State.Health.Log}}' sonarqube`). Jetzt prüft Bash über `/dev/tcp`, ob `/api/system/status` den Status `UP` liefert
+- SonarQube, Fund `typescript:S9383`: Die Oxlint-Regel `no-void` verbietet `void`, und ein Event-Handler soll nicht `async` sein. Deshalb steht im SIGINT-Handler `disconnectDB().catch(...)` mit `oxlint-disable-next-line promise/prefer-await-to-then`
+- Beim ersten Scan einer noch nicht committeten Datei meldet SonarQube `Missing blame information`. Die Warnung verschwindet nach dem Commit
 
 ## Offen
 
@@ -527,9 +534,11 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 - [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
 - [x] Lasttests mit Grafana k6 (30.11., `test/lasttest/script.ts`, Aufruf `pnpm run k6`, Installation `winget install k6 --source winget`)
 - [x] SonarQube vorbereitet (30.11., `extras/compose/sonarqube/compose.yml`, `sonar-project.properties`, `pnpm run sonar` mit `SONAR_TOKEN` in `.env`)
-- [ ] OWASP Dependency Check und SonarQube (`pnpm audit` ist erledigt, siehe Beobachtungen)
+- [x] SonarQube ausgeführt (30.11.): Quality Gate bestanden, 0 Security, 0 Maintainability, 0 Duplications, ein Fund in der Reliability (`typescript:S9383`, unbehandeltes Promise im SIGINT-Handler von `src/index.mts`) behoben, siehe Beobachtungen
+- [x] `pnpm audit` am 30.11. wiederholt: unverändert nur die eine bewusst ignorierte Meldung (`GHSA-g3hv-75wg-m249`)
+- [ ] OWASP Dependency Check (optional)
 - [x] PlantUML-Diagramme und Dokumentation (30.11., `extras/doc/projekthandbuch`, `pnpm run asciidoctor`, API-Doku mit `pnpm run typedoc`)
-- [ ] `.env.example` ohne Secrets ins Repository
+- [x] `.env.example` ohne Secrets im Repository (Commit `554b709`)
 - [ ] Regeln in `oxlint.config.mts` ergänzen: `no-var`, `prefer-const`, `@stylistic/quotes` (single), `prefer-destructuring`. Mit `pnpm exec oxlint --rules` prüfen, ob es eine Regel gegen Enums gibt
 - [ ] Docker-Images für Node 26.13 und Bun 1.4.4 klären (Node und pnpm sind lokal aktualisiert)
 - [ ] Zertifikat läuft am 07.02.2027 ab, vor der Abgabe prüfen
