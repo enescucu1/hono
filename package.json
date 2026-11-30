@@ -29,6 +29,8 @@
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
+    "k6": "k6 run test/lasttest/script.ts",
+    "sonar": "node --env-file=.env scripts/sonar-scanner.mts",
     "tsc": "tsc --pretty",
     "tsrs": "tsrs --pretty"
   },
@@ -50,6 +52,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@sonar/scan": "5.1.0",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tsconfig/node-ts": "23.6.4",
     "@tsconfig/node26": "26.0.1",

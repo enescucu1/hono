@@ -88,7 +88,8 @@ export default defineConfig({
                 'src/rezept/router/{rezept-router,rezept-write-router}.mts',
                 'src/rezept/service/*.mts',
             ],
-            reporter: ['text', 'html'],
+            // lcov.info wird von SonarQube eingelesen
+            reporter: ['text', 'html', 'lcov'],
         },
     },
 });

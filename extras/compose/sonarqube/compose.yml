@@ -1,0 +1,55 @@
+# Copyright (C) 2026 - present Juergen Zimmermann, Hochschule Karlsruhe
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+
+# SonarQube Community Build fuer die statische Code-Analyse.
+#
+# Aufruf:   docker compose up
+#           Browser: http://localhost:9000 (erste Anmeldung: admin / admin, danach neues Passwort)
+#           My Account > Security > Token erzeugen und als SONAR_TOKEN in die Datei .env eintragen
+#           (im Projektverzeichnis) pnpm run test:coverage   danach   pnpm run sonar
+#           docker compose down        (die Daten bleiben in den Volumes erhalten)
+#
+# Hinweis: SonarQube braucht ca. 2 GB Arbeitsspeicher fuer Docker Desktop.
+
+name: sonarqube
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    ports:
+      - published: 9000
+        target: 9000
+    environment:
+      # eingebettete H2-Datenbank, nur fuer Tests und Lehre geeignet (kein Produktivbetrieb)
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'wget -qO- http://localhost:9000/api/system/status | grep -q ''"status":"UP"''',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+volumes:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:
