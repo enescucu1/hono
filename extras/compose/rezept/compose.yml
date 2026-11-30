@@ -1,0 +1,92 @@
+# Copyright (C) 2026 - present Juergen Zimmermann, Hochschule Karlsruhe
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# Voraussetzungen:
+#   1. Image bauen (im Projektverzeichnis):  docker build --tag rezept:2026.10.1 .
+#   2. PostgreSQL, Keycloak und Mailpit laufen bereits im Docker-Netzwerk "acme-network"
+#      mit den Containernamen "postgres", "keycloak" und "mail" (Compose-Ordner aus Aufgabe 1
+#      bzw. die Vorlagen aus der hono.zip). Sie werden hier absichtlich NICHT per "include"
+#      gestartet, sonst gaebe es dieselben Container zweimal.
+#   3. Das Secret CLIENT_SECRET steht in der Datei .env im Projektverzeichnis (wie beim Start
+#      mit "pnpm run dev"), ebenso NODE_TLS_REJECT_UNAUTHORIZED=0 fuer die selbst-signierten
+#      Zertifikate von PostgreSQL und Keycloak.
+#   4. Der private Schluessel src/config/tls/key.pem existiert (ist nicht im Image).
+#
+# Aufruf:   docker compose up
+#           docker compose exec rezept bash
+#             id
+#             env
+#             pwd
+#             ls -l dist/src
+#             hostname
+#             cat /etc/os-release
+#           docker compose down
+#
+# Test:     curl.exe -k https://localhost:3000/health/readiness
+#           (Im Container ist NODE_ENV=production: GET /rest funktioniert, die DB wird nicht per
+#           /dev/db_populate neu geladen.)
+
+# https://docs.docker.com/compose/compose-file
+# https://github.com/compose-spec/compose-spec/blob/master/schema/compose-spec.json
+
+# https://docs.docker.com/reference/compose-file/services
+services:
+  rezept:
+    image: rezept:2026.10.1
+    # Das Image wird lokal gebaut und nicht aus einer Registry geladen
+    pull_policy: never
+    #entrypoint: ["/bin/bash", "-c", "echo 'Container als bash gestartet.' && sleep infinity"]
+
+    # Der Server faengt SIGINT ab (DB-Verbindungen schliessen), "docker compose down" schickt SIGTERM
+    stop_signal: SIGINT
+    stop_grace_period: 5s
+    ports:
+      - published: 3000
+        target: 3000
+    volumes:
+      # Konfiguration fuer den Betrieb im Container (Hosts der anderen Container)
+      - type: bind
+        source: config.toml
+        target: /opt/app/dist/src/config/config.toml
+        read_only: true
+      # privater Schluessel fuer TLS, nicht im Image und nicht im Repository
+      - type: bind
+        source: ../../../src/config/tls/key.pem
+        target: /opt/app/dist/src/config/tls/key.pem
+        read_only: true
+    # CLIENT_SECRET, NODE_TLS_REJECT_UNAUTHORIZED, ... (nicht im Repository)
+    env_file: ../../../.env
+    environment:
+      NODE_ENV: production
+    networks: [acme-network]
+    # generierter Rechnername (12 Hex-Zeichen), damit der Banner den Docker-Container erkennt
+    #hostname: rezept
+    # https://docs.docker.com/reference/compose-file/services/#cap_drop
+    cap_drop: [ALL]
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+
+# Das Netzwerk existiert schon durch PostgreSQL, Keycloak und Mailpit
+networks:
+  acme-network:
+    name: acme-network
+    external: true

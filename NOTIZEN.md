@@ -162,6 +162,8 @@ Reihenfolge zum Starten:
 4. Mailpit (optional, nur für die Mail beim Anlegen): der Compose-Ordner `mailpit` aus Aufgabe 1 (`docker compose up -d`). Im Repository `hono` gibt es dafür noch keinen Compose-Ordner (steht unter "Offen")
 5. Appserver im Projektordner: `pnpm run dev`, warten auf `Der Appserver laeuft auf https://localhost:3000`. Das Log steht in der Konsole und in `log/server.log` (nicht im Repository)
 
+Alternativ läuft der Appserver als **Container** (Schritt 5 entfällt): Image bauen (`docker build --tag rezept:2026.10.1 .`), dann im Ordner `extras\compose\rezept` `docker compose up`. Voraussetzungen und Aufbau stehen oben in `extras/compose/rezept/compose.yml`: PostgreSQL, Keycloak und Mailpit laufen schon (Schritte 2 bis 4), `CLIENT_SECRET` und `NODE_TLS_REJECT_UNAUTHORIZED=0` stehen in der `.env` im Projektordner, der Schlüssel `src/config/tls/key.pem` existiert. Die Konfiguration im Container steht in `extras/compose/rezept/config.toml` (Hosts `postgres`, `keycloak` Port 8443, `mail`). Der Container läuft mit `NODE_ENV=production`, also ohne `/dev/db_populate`.
+
 Beenden: Appserver mit Strg+C, dann `docker compose down` in den Compose-Ordnern. Die Daten bleiben in den Volumes erhalten.
 
 Adressen:
@@ -210,7 +212,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
 | File Upload und Download | ja | entfällt im Modell Rezept |
 | Unit-Tests und Integrationstests mit Vitest | ja | offen (Sai) |
-| Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | offen |
+| Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | offen |
 
 ## Stand der Arbeit
@@ -239,6 +241,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | #18, #19 | Banner und Lockfile-Reparatur (neue pnpm-Einstellungen), Struktur wie beim Dozenten (29.11.) |
 | `feature/suche-page` | Suche wie beim Dozenten: `page` und `size`, Antwort als Page, Methode `QUERY` auf `/rest`, Bruno angepasst (29.11.) |
 | `feature/dockerfile` | Dockerfile von Sai auf `rezept` umgestellt (Image-Tag, OCI-Labels), `name` in `package.json` (29.11.) |
+| `feature/compose` | Compose-Ordner `extras/compose/rezept`: Image `rezept:2026.10.1` als Container im Netzwerk `acme-network` mit `config.toml` für den Container (30.11.) |
 | `feature/struktur` | Dateistruktur wie beim Dozenten: `index.mts` statt `server.mts`, `router/`, `validation/`, Dateinamen `rezept-router.mts`, `rezept-write-router.mts`, `rezept-service.mts`, `rezept-write-service.mts`, `sendmail.mts` (29.11.) |
 
 ### REST-Schnittstelle
@@ -468,7 +471,8 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - GraphiQL ist für alle Umgebungen eingeschaltet (`graphiql: true` in `graphql.router.mts`), das soll später nur für die Entwicklung gelten
 - Bei `rezepte` werden die Zutaten pro Rezept einzeln nachgeladen (eine kleine Abfrage je Rezept, höchstens 20). Das reicht hier, kann bei Bedarf in einer Abfrage gebündelt werden
 - Die Hinweise "Agent skills awaiting approval: drizzle-kit" bei `pnpm add` können ignoriert werden
-- Der Mailpit-Compose aus Aufgabe 1 liegt nicht im Repository `hono` (dort gibt es nur `debug` und `postgres`)
+- Der Mailpit-Compose aus Aufgabe 1 liegt nicht im Repository `hono` (dort gibt es `debug`, `postgres` und `rezept`)
+- Im Container prüft der Server Tokens gegen den Aussteller `https://keycloak:8443/realms/javascript` (aus `config.toml`). Tokens, die Bruno direkt bei `https://localhost:8843` holt, haben einen anderen Aussteller und ergeben dort 401. Token über `POST /auth/token` des Servers funktionieren. Lösung bei Bedarf: den Aussteller in `config.toml` eigens konfigurierbar machen
 - `hono/compress` macht den ETag komprimierter Antworten schwach (`W/"0"`). Ohne Anpassung lehnt `PUT` den Header `If-Match: W/"0"` mit 412 ab, in Bruno schlugen dadurch 4 Requests fehl
 - Befehle wie `git` und `pnpm` immer im Projektordner `C:\workspace\javascript\drizzle` ausführen. Im Ordner `C:\` legt `pnpm add` sonst einen Ordner `node_modules` an (löschen)
 - GitHub Actions meldete am 9.11. bei drei Läufen `Internal server error` (Fehler bei GitHub, nicht im Code). Auf der Seite des Laufs `Re-run all jobs`
@@ -502,7 +506,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - [x] Health (liveness, readiness), Prometheus-Metriken und Fehler-Handler im DB-Pool (11.11., Bruno 65/65)
 - [x] Node 26.13.1, pnpm 12.20.0, Lockfile v13 und `pnpm audit` (11.11.)
 - [x] Banner beim Start (29.11.)
-- [x] Dockerfile von Sai (Commit `07fe139` vom 17.11., direkt auf `main`): Image-Name `rezept` und Labels (29.11.). Der Image-Build mit `docker build --tag rezept:2026.10.1 .` ist noch nicht ausprobiert
+- [x] Dockerfile von Sai (Commit `07fe139` vom 17.11., direkt auf `main`): Image-Name `rezept` und Labels (29.11.). Der Image-Build mit `docker build --tag rezept:2026.10.1 .` läuft (29.11., 473 MB), der Start als Container über `extras/compose/rezept` (30.11.)
 - [ ] Pull Requests von Sai prüfen und mergen, Code-Review und Abgabe
 - [ ] Zeiterfassung (Enes, am Ende jeder Arbeitssession) und Projektplan (Sai und Enes) in Excel pflegen
 
@@ -512,7 +516,7 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 
 - [ ] Vitest-Integrationstests (siehe oben), mit Token von `POST /auth/token` für die schreibenden Tests, danach `pnpm test`
 - [ ] GitHub Actions: ergänzen um Vitest (brauchen PostgreSQL, Keycloak und den Appserver)
-- [ ] Docker-Image (Dockerfile) und Docker Compose, dabei auch Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (Vorlagen in `extras/compose` der `hono.zip`)
+- [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
 - [ ] Lasttests mit Grafana k6
 - [ ] OWASP Dependency Check und SonarQube (`pnpm audit` ist erledigt, siehe Beobachtungen)
 - [ ] PlantUML-Diagramme und Dokumentation (AsciiDoctor)
