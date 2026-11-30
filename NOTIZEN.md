@@ -11,6 +11,8 @@ Sai macht als Nächstes die **Integrationstests mit Vitest** für die REST-Schni
 
 Ab dem 11.11. liegen auch alle **übrigen offenen Themen** bei Sai (Docker, k6, Dokumentation, SonarQube, GitHub Actions mit Vitest und weitere), siehe Abschnitt "Offen" am Ende. Der Anwendungscode (REST, GraphQL, Keycloak, Health, Prometheus) ist fertig.
 
+**Stand 30.11. (Enes):** Vitest 5.1.0 mit `@vitest/ui` und `@vitest/coverage-istanbul` ist installiert, `vitest.config.mts` hat das Projekt `unit` (`test/unit/**/*.test.mts`, reine Logik ohne Server, DB und Keycloak) und die Scripts `test`, `test:watch`, `test:ui` und `test:coverage` gibt es. Die 54 Unit-Tests prüfen `createPage`, `parseVersion` (ETag), die Suchkriterien, die Rezept-Validierung, Problem Details und `readJson`. Sie laufen in der CI mit. Für die **Integrationstests** fehlt nur noch das zweite Projekt `integration` in `vitest.config.mts` (Include `test/integration/**/*.test.mts`, `globalSetup` und `NODE_TLS_REJECT_UNAUTHORIZED=0`) und die Tests selbst. Die Schritte 1 bis 4 unten sind damit erledigt.
+
 ### Vorher prüfen
 
 - [x] Pull Request #4 (POST) und #5 (PUT, DELETE, ETag) sind in `main` gemergt (7.11., die Konflikte in drei Dateien waren gelöst)
@@ -22,7 +24,7 @@ Ab dem 11.11. liegen auch alle **übrigen offenen Themen** bei Sai (Docker, k6, 
 
 ### Vorgehen
 
-1. Branch `feature/vitest-integration` von `main`
+1. Branch `feature/vitest-integration` von `main` (erledigt: Vitest ist schon eingerichtet, siehe oben)
 2. Vitest installieren: erst mit `pnpm view vitest version` die aktuelle Version ansehen (am 7.11. war `latest` 5.1.0), dann `pnpm add -D vitest@<Version>`. Die `hono.zip` des Dozenten nutzt `vitest` 5.1.0 mit `@vitest/ui` und `@vitest/coverage-istanbul` 5.1.0, `axios` 1.21.0 und `vite` 8.3.6, das läuft dort mit Node 26 und TypeScript 7.1 beta
 3. Konfiguration `vitest.config.mts` im Wurzelverzeichnis, Vorlage ist die Datei aus der `hono.zip` (sie setzt auch `NODE_TLS_REJECT_UNAUTHORIZED=0` für das selbst-signierte Zertifikat). Vitest verlangt dort einen Default-Export, deshalb die Zeile `// oxlint-disable-next-line import/no-default-export` davor. Ob die Datei in die `include`-Liste der `tsconfig.json` gehört, zeigt `pnpm run tsc`. In der `hono.zip` steht sie dort nicht und `drizzle.config.ts` steht jetzt in `ignorePatterns` von Oxlint
 4. In der `package.json` das Script `test` ersetzen (steht dort noch `echo Keine Tests`), zum Beispiel durch `vitest run`
@@ -211,7 +213,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | Health (liveness, readiness), Prometheus | ja | ja (11.11., die Readiness prüft zusätzlich die DB) |
 | Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
 | File Upload und Download | ja | entfällt im Modell Rezept |
-| Unit-Tests und Integrationstests mit Vitest | ja | offen (Sai) |
+| Unit-Tests und Integrationstests mit Vitest | ja | Unit-Tests ja (30.11., 54 Tests, in der CI), Integrationstests offen |
 | Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | offen |
 
@@ -514,6 +516,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 
 Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrige übernimmt Sai, jeweils als eigener Branch mit Pull Request (wie bei Enes, siehe "Stand der Arbeit"):
 
+- [x] Vitest-Gerüst und Unit-Tests (30.11., `pnpm test`)
 - [ ] Vitest-Integrationstests (siehe oben), mit Token von `POST /auth/token` für die schreibenden Tests, danach `pnpm test`
 - [ ] GitHub Actions: ergänzen um Vitest (brauchen PostgreSQL, Keycloak und den Appserver)
 - [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
