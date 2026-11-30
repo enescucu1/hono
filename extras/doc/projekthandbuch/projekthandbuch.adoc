@@ -287,7 +287,13 @@ Typprüfung (`pnpm run tsc`) und Unit-Tests laufen bei jedem Push auf `main` und
 bei jedem Pull Request in GitHub Actions. Ein zweiter Job startet PostgreSQL
 (mit TLS und den Testdaten), Keycloak (Realm `javascript` mit den Benutzern
 `admin` und `user`) und den Appserver und führt die Integrationstests aus.
-SonarQube ist vorbereitet (`pnpm run sonar`) und läuft lokal.
+Die statische Codeanalyse mit SonarQube läuft lokal (`pnpm run sonar`, siehe
+`extras/compose/sonarqube`). Das Quality Gate ist bestanden: 0 Fehler bei Security
+und Maintainability, 0 % Duplikate. Der einzige Fund in der Reliability (ein nicht
+behandeltes Promise im SIGINT-Handler) ist behoben. Die Abdeckung beträgt nur 4,4 %,
+weil nur die Unit-Tests gemessen werden. Router, Services und Repository testen die
+66 Integrationstests, deren Server als eigener Prozess läuft und von Istanbul nicht
+erfasst wird.
 
 === API-Dokumentation mit Typedoc
 
