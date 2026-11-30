@@ -16,8 +16,8 @@
 # Voraussetzungen:
 #   1. Image bauen (im Projektverzeichnis):  docker build --tag rezept:2026.10.1 .
 #   2. PostgreSQL, Keycloak und Mailpit laufen bereits im Docker-Netzwerk "acme-network"
-#      mit den Containernamen "postgres", "keycloak" und "mail" (Compose-Ordner aus Aufgabe 1
-#      bzw. die Vorlagen aus der hono.zip). Sie werden hier absichtlich NICHT per "include"
+#      mit den Containernamen "postgres", "keycloak" und "mail": in extras/compose/backend
+#      mit "docker compose up". Sie werden hier absichtlich NICHT per "include"
 #      gestartet, sonst gaebe es dieselben Container zweimal.
 #   3. Das Secret CLIENT_SECRET steht in der Datei .env im Projektverzeichnis (wie beim Start
 #      mit "pnpm run dev"), ebenso NODE_TLS_REJECT_UNAUTHORIZED=0 fuer die selbst-signierten

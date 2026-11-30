@@ -253,8 +253,9 @@ Metriken für Prometheus.
 === Docker und Docker Compose
 
 Das `Dockerfile` baut das Image `rezept`. Unter `extras/compose` liegen die
-Compose-Dateien für PostgreSQL, für die Anwendung, für SonarQube und zum
-Debuggen.
+Compose-Dateien für PostgreSQL, Keycloak und Mailpit (zusammen in `backend`), für
+die Anwendung (`rezept`), für Prometheus mit Grafana (`prometheus-grafana`), für
+SonarQube und zum Debuggen.
 
 == Qualitätssicherung
 
