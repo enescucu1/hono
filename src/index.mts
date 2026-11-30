@@ -58,11 +58,10 @@ await banner(app);
 process.on('SIGINT', () => {
     logger.info('Der Server wird heruntergefahren.');
     server.close();
-    (async () => {
-        try {
-            await disconnectDB();
-        } catch {
-            logger.error('Fehler beim Trennen der DB-Verbindung.');
-        }
-    })();
+    // Ein Event-Handler darf nicht async sein und "void" ist verboten. Deshalb wird das Promise
+    // mit catch() behandelt (SonarQube typescript:S9383).
+    // oxlint-disable-next-line promise/prefer-await-to-then
+    disconnectDB().catch(() => {
+        logger.error('Fehler beim Trennen der DB-Verbindung.');
+    });
 });
