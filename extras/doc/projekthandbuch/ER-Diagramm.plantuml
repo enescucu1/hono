@@ -27,15 +27,15 @@ entity "Rezept" {
   * id: integer <<generated>>
   --
   * version: integer
-  * rezeptnummer: text
+  * rezeptnummer: text <<unique>>
   * bewertung: integer
-    schwierigkeit: text
-  * kosten: number
+    schwierigkeit: schwierigkeitsgrad
+  * kosten: numeric
   * zubereitungszeit: integer
   * vegetarisch: boolean
     datum: date
     quelle: text
-    schlagwoerter: text
+    schlagwoerter: jsonb
   * erzeugt: timestamp
   * aktualisiert: timestamp
 }
@@ -52,7 +52,7 @@ entity "Zutat" {
   * id: integer <<generated>>
   --
   * bezeichnung: text
-  * menge: number
+  * menge: numeric
   * einheit: text
   * **rezept_id**: integer <<FK>>
 }

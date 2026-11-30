@@ -1,0 +1,313 @@
+// Copyright (C) 2019 - present Juergen Zimmermann, Hochschule Karlsruhe
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+// Preview durch <Strg><Shift>v
+
+= Projekthandbuch Rezept
+Jürgen Zimmermann <Juergen.Zimmermann@h-ka.de>; Enes Cubukcu; Sai Kujala
+:doctype: book
+:toc: left
+:sectanchors:
+:sectlinks:
+:sectnums:
+:source-highlighter: highlight.js
+:icons: font
+:lang: de
+:toc-title: Inhaltsverzeichnis
+:figure-caption: Abbildung
+:table-caption: Tabelle
+:last-update-label: Zuletzt aktualisiert
+// :kroki-server-url: https://kroki.io
+
+IMPORTANT: Copyright (C) 2020 - present Jürgen Zimmermann, Hochschule Karlsruhe. +
+           Free use of this software is granted under the terms of the
+           GNU General Public License (GPL) v3. +
+           For the full text of the license, see the http://www.gnu.org/licenses/gpl-3.0.html[license] file.
+
+== Der Applikationsserver
+
+=== Der Applikationsserver im Überblick
+
+Der Applikationsserver verwaltet *Rezepte*. Ein Rezept hat genau einen Titel
+(1:1) und mindestens eine Zutat (1:n). Er ist mit *Hono* und *TypeScript*
+implementiert, greift mit *Drizzle ORM* auf *PostgreSQL* zu und bietet eine
+REST- und eine GraphQL-Schnittstelle an. Schreibende Zugriffe verlangen einen
+Access Token von *Keycloak* mit der Rolle `admin` oder `user`, das Löschen
+verlangt die Rolle `admin`. Der Server läuft mit HTTPS auf Port 3000.
+
+.Use Cases
+[plantuml,use-cases,svg]
+----
+include::use-cases.plantuml[]
+----
+
+Ein Gast darf suchen, lesen und einen Token holen. Ein Benutzer mit der Rolle
+`user` darf zusätzlich Rezepte anlegen und ändern. Ein Administrator mit der
+Rolle `admin` darf außerdem Rezepte löschen.
+
+.Komponentendiagramm
+[plantuml,komponenten,svg]
+----
+include::komponenten.plantuml[]
+----
+
+Jeder Request läuft zuerst durch die Middleware (Security-Header, CORS,
+Kompression, Metriken für Prometheus und bei Log-Level `debug` die
+Protokollierung von Requests). Danach landet er beim Router für `/rest`,
+`/graphql`, `/auth`, `/health` oder `/prometheus`. Die Router validieren die
+Eingabe mit Zod, prüfen bei Schreibzugriffen den Token und rufen dann die
+Services auf, die über Drizzle auf PostgreSQL zugreifen.
+
+=== Die REST-Schnittstelle
+
+Die REST-Schnittstelle hängt unter dem Pfad `/rest`.
+
+[cols="2,3,2,3", options="header"]
+|===
+| Methode und Pfad | Bedeutung | Rolle | Statuscodes
+
+| `GET /rest/:id`
+| Ein Rezept mit Titel und Zutaten lesen, mit `ETag`
+| keine
+| 200, 304 (mit `If-None-Match`), 404
+
+| `GET /rest?titel=suppe&vegetarisch=true&page=1&size=5`
+| Rezepte suchen (Query-Parameter)
+| keine
+| 200 mit Seite, 404 ohne Treffer, 422 bei ungültigen Kriterien
+
+| `QUERY /rest`
+| Rezepte suchen (Kriterien als JSON-Body)
+| keine
+| wie `GET /rest`, zusätzlich 400 bei ungültigem JSON
+
+| `POST /rest`
+| Rezept anlegen
+| `admin` oder `user`
+| 201 mit `Location`, 400, 401, 403, 422 (auch bei doppelter Rezeptnummer)
+
+| `PUT /rest/:id`
+| Rezept ersetzen, mit `If-Match`
+| `admin` oder `user`
+| 204 mit neuem `ETag`, 400, 401, 403, 404, 412, 422, 428
+
+| `DELETE /rest/:id`
+| Rezept löschen (Titel und Zutaten über `ON DELETE CASCADE`)
+| `admin`
+| 204 (auch wenn es das Rezept nicht gibt), 401, 403
+|===
+
+Die Versionsnummer des Rezepts dient als `ETag` (Beispiel `"0"`). Das Lesen
+liefert einen schwachen ETag (`W/"0"`), beim Ändern mit PUT ist es ein starker
+ETag (`"1"`). Der Server akzeptiert beide Schreibweisen bei `If-None-Match` und
+`If-Match`.
+
+.Router für Lesezugriffe an der REST-Schnittstelle
+[plantuml,rezept-router,svg]
+----
+include::rezept-router.plantuml[]
+----
+
+Die Suche mit `GET` und mit `QUERY` benutzt dieselbe Funktion `suchen`: Die
+Kriterien werden mit Zod geprüft, der Service sucht, und das Resultat wird als
+Seite `{ content, page: { size, number, totalElements, totalPages } }`
+zurückgegeben. Pro Seite gibt es standardmäßig 5 Rezepte (höchstens 20), die
+Seitennummer `page` zählt ab 1, und das Resultat ist nach der ID sortiert.
+
+.Router für Schreibzugriffe an der REST-Schnittstelle
+[plantuml,rezept-write-router,svg]
+----
+include::rezept-write-router.plantuml[]
+----
+
+Beim Ändern mit PUT gilt *optimistische Synchronisation*: Die Änderung wird nur
+ausgeführt, wenn die Version in der Datenbank mit der Version im Header
+`If-Match` übereinstimmt. Sonst antwortet der Server mit 412. Fehlt der Header,
+antwortet er mit 428.
+
+."Sequenzdiagramm" mit den Methodenaufrufen beim Anlegen
+[plantuml,sequenzdiagramm,svg]
+----
+include::sequenzdiagramm.plantuml[]
+----
+
+Die Mail an die Redaktion wird erst nach dem `COMMIT` verschickt. Bei einem
+Rollback gibt es also keine Mail, und ein Fehler beim Versand verhindert das
+Anlegen nicht, weil das Rezept dann schon gespeichert ist.
+
+=== Die GraphQL-Schnittstelle
+
+Die GraphQL-Schnittstelle hängt unter `/graphql` und nutzt GraphQL Yoga. Die
+Web-Oberfläche GraphiQL gibt es nur bei `NODE_ENV=development`.
+
+[cols="1,3,2", options="header"]
+|===
+| Operation | Bedeutung | Rolle
+
+| `Query rezept(id: Int!)`
+| Ein Rezept oder `null`
+| keine
+
+| `Query rezepte(suchkriterien: Suchkriterien)`
+| Rezepte nach Titel, Schwierigkeit und vegetarisch, mit `seite` und `groesse`
+| keine
+
+| `Mutation create(input: RezeptInput!)`
+| Rezept anlegen
+| `admin` oder `user`
+
+| `Mutation update(input: RezeptUpdateInput!)`
+| Rezept ändern, mit `id` und `version`
+| `admin` oder `user`
+
+| `Mutation delete(id: Int!)`
+| Rezept löschen
+| `admin`
+
+| `Mutation token(username, password)`
+| Access Token von Keycloak holen
+| keine
+|===
+
+Bei GraphQL ist der HTTP-Statuscode immer 200. Fehler stehen in `errors` mit
+dem Code `BAD_USER_INPUT` (ungültige Eingabe), `UNAUTHENTICATED` (kein gültiger
+Token) oder `FORBIDDEN` (Rolle fehlt).
+
+=== Die Geschäftslogik
+
+Die Geschäftslogik besteht aus zwei Modulen. Der lesende Teil sucht Rezepte mit
+Drizzle, der schreibende Teil legt Rezepte an, ändert und löscht sie.
+
+.Lesender Teil der Geschäftslogik
+[plantuml,RezeptService,svg]
+----
+include::RezeptService.plantuml[]
+----
+
+Die Suche liefert ein `Slice` mit den Rezepten der angeforderten Seite und der
+Anzahl aller Treffer (`totalElements`), damit die Router daraus die Seite für
+den Client bauen können.
+
+.Schreibender Teil der Geschäftslogik
+[plantuml,RezeptWriteService,svg]
+----
+include::RezeptWriteService.plantuml[]
+----
+
+Anlegen und Ändern laufen jeweils in einer Transaktion über Rezept, Titel und
+Zutaten, d.h. entweder wird alles gespeichert oder nichts.
+
+=== ER-Diagramm
+
+Die Daten liegen im PostgreSQL-Schema `rezept`. Die Rezeptnummer ist eindeutig,
+die Bewertung liegt zwischen 0 und 5, und die Zubereitungszeit in Minuten ist
+größer als 0. Titel und Zutat verweisen mit `rezept_id` auf das Rezept.
+
+.ER-Diagramm
+[plantuml,ER-Diagramm,svg]
+----
+include::ER-Diagramm.plantuml[]
+----
+
+== Sicherheit und Fehlerformat
+
+=== Authentifizierung und Autorisierung
+
+Die Benutzer und ihre Rollen (`admin`, `user`) verwaltet *Keycloak* im Realm
+`javascript`. Mit `POST /auth/token` (oder `QUERY`) holt der Server für
+Benutzername und Passwort einen Access Token bei Keycloak, damit ein Client
+nicht direkt mit Keycloak reden muss. Bei geschützten Routen prüft die
+Middleware `rolesRequired` den Header `Authorization: Bearer <Token>` mit der
+Bibliothek `jose`: Signatur über die öffentlichen Schlüssel von Keycloak (JWKS),
+Aussteller, Audience, Ablaufzeit und mindestens eine der geforderten Rollen. Der
+Server antwortet mit 401, wenn der Token fehlt oder ungültig ist, und mit 403,
+wenn die Rolle fehlt.
+
+=== Problem Details
+
+Fehler gibt der Server als _Problem Details_ gemäß RFC 9457 mit dem Content-Type
+`application/problem+json` zurück, vereinfacht mit `title`, `statusCode` und
+`detail`. Ein zentraler Error-Handler fängt unerwartete Fehler ab, protokolliert
+sie und antwortet mit 500, ohne Details nach außen zu geben.
+
+== Betrieb
+
+=== Health und Metriken
+
+`GET /health/liveness` zeigt, dass der Server läuft, und `GET /health/readiness`,
+dass auch die Datenbank antwortet (sonst 503). `GET /prometheus` liefert die
+Metriken für Prometheus.
+
+=== Docker und Docker Compose
+
+Das `Dockerfile` baut das Image `rezept`. Unter `extras/compose` liegen die
+Compose-Dateien für PostgreSQL, für die Anwendung, für SonarQube und zum
+Debuggen.
+
+== Qualitätssicherung
+
+=== Tests
+
+[cols="2,3", options="header"]
+|===
+| Werkzeug | Aufruf und Zweck
+
+| Vitest, Unit-Tests
+| `pnpm test`: Tests ohne Server, Datenbank und Keycloak, auch in der CI
+
+| Vitest, Integrationstests
+| `pnpm run test:integration`: REST und GraphQL gegen den laufenden Server, mit Token von `/auth/token`
+
+| Vitest, Abdeckung
+| `pnpm run test:coverage`: Bericht in `coverage` (HTML und `lcov.info`)
+
+| Bruno
+| Collection in `extras/bruno/javascript` für REST, GraphQL, Auth, Health und Dev
+
+| k6
+| `pnpm run k6`: Lasttest mit Schwellenwerten für Fehlerrate und Antwortzeit
+|===
+
+=== Statische Analyse und CI
+
+Formatierung (`pnpm run fmt:check`, Oxfmt), Lint (`pnpm run lint`, Oxlint),
+Typprüfung (`pnpm run tsc`) und Unit-Tests laufen bei jedem Push auf `main` und
+bei jedem Pull Request in GitHub Actions. SonarQube ist vorbereitet
+(`pnpm run sonar`) und läuft lokal.
+
+=== API-Dokumentation mit Typedoc
+
+Die API-Dokumentation aus den Kommentaren im Quellcode erzeugt `pnpm run typedoc`
+im Verzeichnis `extras/doc/api`. Typedoc braucht die JavaScript-API von
+TypeScript, die der native TypeScript-7-Compiler nicht hat. Deshalb läuft es
+isoliert über `pnpm dlx` mit einer eigenen TypeScript-Kopie und nicht als
+Abhängigkeit des Projekts.
+
+== Programmierrichtlinien für TypeScript und JavaScript
+
+Für die Programmierung mit *TypeScript* und *JavaScript* sind folgende
+Styleguides empfehlenswert:
+
+[horizontal]
+_E-Book zu TypeScript_:: https://github.com/gibbok/typescript-book
+_Google_:: https://google.github.io/styleguide/tsguide.html
+_Airbnb_:: https://github.com/airbnb/javascript
+_Microsoft_:: https://github.com/Microsoft/TypeScript/wiki/Coding-guidelines
+
+Von IBM und Red Hat gibt es bei GitHub _Node.js Reference Architecture_
+https://github.com/nodeshift/nodejs-reference-architecture, wo alle möglichen
+Aspekte bei der Softwareentwicklung mit Node berücksichtigt sind und
+entsprechende Empfehlungen bzw. Best Practices beschrieben sind. Ebenfalls
+empfehlenswert ist https://github.com/goldbergyoni/nodebestpractices.
