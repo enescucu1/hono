@@ -116,7 +116,7 @@ Pfad wie bei Enes `C:\workspace\javascript\...` (nicht in einem Pfad mit Leerzei
 1. **Voraussetzungen:** Docker Desktop, Git, Node mindestens 26.13 (ZIP, entpackt in `C:\Zimmermann\node`, siehe "Node und pnpm aktualisieren"), pnpm mindestens 12.19 (Skript des Dozenten mit `$env:PNPM_VERSION = 'next-12'`, am 11.11. war das 12.20.0), Bun optional. Mit älteren Versionen laufen Projekt und Tests, es erscheint nur eine Warnung
 2. **Klonen:** `git clone https://github.com/enescucu1/hono.git`, dann `cd hono`
 3. **Pakete:** `pnpm i`. Den Hinweis "Agent skills awaiting approval: drizzle-kit" ignorieren, kein `pnpm approve`
-4. **`.env` anlegen** (nicht im Repository, jeder hat seine eigene). Inhalt nach dem Vorbild von `ReadMe.drizzle.md` und `ReadMe.vscode.md`:
+4. **`.env` anlegen** (nicht im Repository, jeder hat seine eigene): `Copy-Item .env.example .env` und die Werte eintragen (Vorlage `.env.example` seit 30.11.). Inhalt nach dem Vorbild von `ReadMe.drizzle.md` und `ReadMe.vscode.md`:
    - `NODE_ENV=development`
    - `NODE_TLS_REJECT_UNAUTHORIZED=0`
    - `DATABASE_URL` und `DATABASE_URL_ADMIN` (nur noch für `drizzle-kit`, der Appserver liest die DB-Daten aus `src/config/config.toml`) für die Datenbank `rezept` mit Schema `rezept`, User `rezept` bzw. `postgres`, `sslnegotiation=direct` und `sslcert=src/config/postgresql/server.crt`. Das Passwort des Users `rezept` steht in `extras/compose/postgres/init/rezept/sql/create-db.sql`
@@ -169,7 +169,7 @@ Beenden: Appserver mit Strg+C, dann `docker compose down` in den Compose-Ordnern
 Adressen:
 
 - REST: `https://localhost:3000/rest` (HTTPS mit selbst-signiertem Zertifikat, in Bruno ist die SSL-Prüfung aus)
-- GraphQL: `https://localhost:3000/graphql` (im Browser öffnet sich GraphiQL)
+- GraphQL: `https://localhost:3000/graphql` (im Browser öffnet sich GraphiQL, nur bei `NODE_ENV=development`)
 - Mailpit: Weboberfläche `http://localhost:8025`, SMTP auf Port 1025
 - Keycloak: `https://localhost:8843` (Admin-Konsole, Realm `javascript`), Token über den Server: `POST https://localhost:3000/auth/token`
 - Health: `https://localhost:3000/health/liveness` und `/health/readiness`, Prometheus-Metriken: `https://localhost:3000/prometheus`
@@ -288,7 +288,7 @@ Pflicht sind `rezeptnummer` (Format `RZ-123`), `bewertung` (0 bis 5), `kosten`, 
 
 ### GraphQL-Schnittstelle
 
-Adresse `https://localhost:3000/graphql`, `GET` zeigt im Browser GraphiQL, `POST` führt Abfragen aus. Schema-first mit GraphQL Yoga: das Schema steht in `rezept-typedefs.mts`, die Resolver in `rezept-resolvers.mts`.
+Adresse `https://localhost:3000/graphql`, `GET` zeigt im Browser GraphiQL (nur bei `NODE_ENV=development`), `POST` führt Abfragen aus. Schema-first mit GraphQL Yoga: das Schema steht in `rezept-typedefs.mts`, die Resolver in `rezept-resolvers.mts`.
 
 | Operation | Ergebnis |
 |---|---|
@@ -468,11 +468,11 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - `beispiele-write.mts` verändert Daten (Rezept 30 und 70, neues Rezept 1000) und nicht zweimal ausführen, die Rezeptnummer `RZ-100` ist eindeutig
 - Die `.env` ist nicht im Repository (jeder hat seine eigene, mit `CLIENT_SECRET` aus dem eigenen Keycloak und `NODE_TLS_REJECT_UNAUTHORIZED=0`). Das Bruno-Environment `rezept` mit dem Secret liegt ebenfalls nur lokal
 - `nodemailer` 10.4.0 war am 8.11. erst einen Tag alt und wird von `minimumReleaseAge` abgelehnt, deshalb `nodemailer@10.3.1`. `nodemailer` 10 bringt eigene Typen mit, `@types/nodemailer` aus der `package.json` wird dadurch nicht gebraucht, stört aber nicht
-- GraphiQL ist für alle Umgebungen eingeschaltet (`graphiql: true` in `graphql.router.mts`), das soll später nur für die Entwicklung gelten
+- GraphiQL gibt es nur bei `NODE_ENV=development` (`graphiql: nodeEnv === 'development'` in `graphql.router.mts`, seit 30.11.). In `production` und `test` antwortet `GET` mit dem Header `Accept: text/html` mit 406 statt mit der Oberfläche, `POST` mit Abfragen funktioniert wie vorher
 - Bei `rezepte` werden die Zutaten pro Rezept einzeln nachgeladen (eine kleine Abfrage je Rezept, höchstens 20). Das reicht hier, kann bei Bedarf in einer Abfrage gebündelt werden
 - Die Hinweise "Agent skills awaiting approval: drizzle-kit" bei `pnpm add` können ignoriert werden
 - Der Mailpit-Compose aus Aufgabe 1 liegt nicht im Repository `hono` (dort gibt es `debug`, `postgres` und `rezept`)
-- Im Container prüft der Server Tokens gegen den Aussteller `https://keycloak:8443/realms/javascript` (aus `config.toml`). Tokens, die Bruno direkt bei `https://localhost:8843` holt, haben einen anderen Aussteller und ergeben dort 401. Token über `POST /auth/token` des Servers funktionieren. Lösung bei Bedarf: den Aussteller in `config.toml` eigens konfigurierbar machen
+- Im Container prüft der Server Tokens gegen den Aussteller `https://keycloak:8443/realms/javascript` (aus `config.toml`). Tokens, die Bruno direkt bei `https://localhost:8843` holt, haben einen anderen Aussteller. Deshalb gibt es seit dem 30.11. in `[keycloak]` die Liste `weitereIssuer` (Standard leer): der eigene Aussteller aus `host`, `port` und `realm` ist immer erlaubt, die weiteren kommen dazu. `extras/compose/rezept/config.toml` setzt `https://localhost:8843/realms/javascript`, damit Bruno-Tokens auch gegen den Container gelten
 - `hono/compress` macht den ETag komprimierter Antworten schwach (`W/"0"`). Ohne Anpassung lehnt `PUT` den Header `If-Match: W/"0"` mit 412 ab, in Bruno schlugen dadurch 4 Requests fehl
 - Befehle wie `git` und `pnpm` immer im Projektordner `C:\workspace\javascript\drizzle` ausführen. Im Ordner `C:\` legt `pnpm add` sonst einen Ordner `node_modules` an (löschen)
 - GitHub Actions meldete am 9.11. bei drei Läufen `Internal server error` (Fehler bei GitHub, nicht im Code). Auf der Seite des Laufs `Re-run all jobs`
@@ -520,8 +520,6 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 - [ ] Lasttests mit Grafana k6
 - [ ] OWASP Dependency Check und SonarQube (`pnpm audit` ist erledigt, siehe Beobachtungen)
 - [ ] PlantUML-Diagramme und Dokumentation (AsciiDoctor)
-- [ ] Refresh-Token-Route (beim Dozenten in `auth-router`)
-- [ ] GraphiQL nur in der Entwicklung einschalten (`graphiql: true` in `graphql.router.mts`)
 - [ ] `.env.example` ohne Secrets ins Repository
 - [ ] Regeln in `oxlint.config.mts` ergänzen: `no-var`, `prefer-const`, `@stylistic/quotes` (single), `prefer-destructuring`. Mit `pnpm exec oxlint --rules` prüfen, ob es eine Regel gegen Enums gibt
 - [ ] Docker-Images für Node 26.13 und Bun 1.4.4 klären (Node und pnpm sind lokal aktualisiert)

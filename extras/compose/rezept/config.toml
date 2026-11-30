@@ -27,3 +27,5 @@ pretty = true
 host = "keycloak"
 # Port im Docker-Netzwerk (HTTPS), auf dem Rechner ist er als 8843 veroeffentlicht
 port = 8443
+# Tokens, die ein Client (z.B. Bruno) direkt bei Keycloak holt, haben diesen Aussteller
+weitereIssuer = ["https://localhost:8843/realms/javascript"]

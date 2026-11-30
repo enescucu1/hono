@@ -34,11 +34,14 @@ export type Pruefung =
     | Readonly<{ ok: false; status: typeof unauthorized | typeof forbidden; detail: string }>;
 
 const logger = getLogger('token-pruefen');
-const { audience, clientId, host, https, port, realm } = (await getConfig()).keycloak;
+const { audience, clientId, host, https, port, realm, weitereIssuer } = (await getConfig())
+    .keycloak;
 
-const issuer = `${https ? 'https' : 'http'}://${host}:${port}/realms/${realm}`;
+const keycloakUrl = `${https ? 'https' : 'http'}://${host}:${port}/realms/${realm}`;
+// erlaubte Aussteller: der eigene plus die weiteren aus config.toml (z.B. fuer Tokens von Bruno)
+const issuer = [keycloakUrl, ...weitereIssuer];
 // Die öffentlichen Schlüssel von Keycloak werden beim ersten Token geladen und dann zwischengespeichert
-const jwks = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`));
+const jwks = createRemoteJWKSet(new URL(`${keycloakUrl}/protocol/openid-connect/certs`));
 const algorithms = ['RS256'];
 const bearer = 'Bearer ';
 

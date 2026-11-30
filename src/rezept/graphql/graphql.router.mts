@@ -15,14 +15,21 @@
 
 import { createSchema, createYoga } from 'graphql-yoga';
 import { Hono } from 'hono';
+import { getConfig } from '../../config/config.mts';
 import { paths } from '../../config/paths.mts';
 import { resolvers } from './rezept-resolvers.mts';
 import { typeDefs } from './rezept-typedefs.mts';
 
 const schema = createSchema({ typeDefs, resolvers });
 
-// graphiql: Web-Oberflaeche im Browser, nur fuer die Entwicklung
-const yoga = createYoga({ schema, graphqlEndpoint: paths.graphql, graphiql: true });
+const { nodeEnv } = (await getConfig()).server;
+
+// graphiql: Web-Oberflaeche im Browser, nur bei NODE_ENV=development (nicht in production und test)
+const yoga = createYoga({
+    schema,
+    graphqlEndpoint: paths.graphql,
+    graphiql: nodeEnv === 'development',
+});
 
 export const graphqlRouter = new Hono();
 
