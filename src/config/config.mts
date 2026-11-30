@@ -89,6 +89,10 @@ const ConfigSchema = z.object({
             .prefault(() => process.env['CLIENT_SECRET']?.replace(/^CLIENT_SECRET=/u, '') ?? ''),
         // Audience im Access Token
         audience: z.array(z.string()).default(['account']),
+        // Weitere erlaubte Aussteller (iss) im Access Token. Der Aussteller aus host, port und realm
+        // ist immer erlaubt. Im Docker-Container haengt er vom Rechnernamen ab (keycloak:8443), ein
+        // Client wie Bruno holt seinen Token aber ueber https://localhost:8843/realms/javascript.
+        weitereIssuer: z.array(z.string()).default([]),
     }),
 
     mail: z.object({
