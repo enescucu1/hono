@@ -18,7 +18,7 @@
   "scripts": {
     "start": "node --env-file=.env src/server.mts",
     "dev": "node --env-file=.env --watch src/server.mts",
-    "test": "echo Keine Tests",
+    "test": "vitest run --testTimeout=30000 --hookTimeout=30000",
     "clean": "node --eval=\"import fs from 'node:fs/promises'; await fs.rm('dist', { recursive: true, force: true });\"",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
@@ -59,7 +59,8 @@
     "oxlint": "1.92.0",
     "tsrs": "0.23.0-ts7.1.0-beta",
     "tsx": "4.23.15",
-    "typescript": "7.1.0-beta"
+    "typescript": "7.1.0-beta",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "leasot": {
