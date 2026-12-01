@@ -125,7 +125,7 @@ Pfad wie bei Enes `C:\workspace\javascript\...` (nicht in einem Pfad mit Leerzei
      ```powershell
      docker run --rm -u 0 --entrypoint '' `
        -v pg_init:/init -v pg_tablespace:/tablespace -v ./init:/tmp/init:ro `
-       <Image> bash -c "cp -r /tmp/init/rezept /init/; mkdir -p /tablespace/rezept; chown -R postgres:postgres /init /tablespace; chmod 400 /init/rezept/sql/* /init/rezept/csv/*; ls -lR /init/rezept"
+       postgres:19beta4-trixie bash -c "cp -r /tmp/init/rezept /init/; mkdir -p /tablespace/rezept; chown -R postgres:postgres /init /tablespace; chmod 400 /init/rezept/sql/* /init/rezept/csv/*; ls -lR /init/rezept"
      ```
 
    - Postgres starten (`docker compose up -d`, warten bis `healthy`) und im selben Ordner die Datenbank anlegen. Passwörter: das eigene für `postgres`, das aus `create-db.sql` für `rezept`:

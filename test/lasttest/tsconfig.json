@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["script.ts"],
+  "compilerOptions": {
+    // https://www.typescriptlang.org/tsconfig/#isolatedModules
+    "isolatedModules": true,
+    "lib": ["ES2024", "dom"]
+  }
+}
