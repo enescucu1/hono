@@ -214,7 +214,7 @@ Was die `hono.zip` hat und wie weit wir sind:
 | Suche mit `page`, `size`, Page-Antwort und der Methode `QUERY` | ja | ja (29.11.) |
 | File Upload und Download | ja | entfällt im Modell Rezept |
 | Unit-Tests und Integrationstests mit Vitest | ja | ja (30.11.: 57 Unit-Tests und 66 Integrationstests in der CI, lokal `pnpm run test:integration`) |
-| Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für die App (30.11.) ja, Rest offen |
+| Dockerfile (mehrere Varianten), `docker-bake.hcl`, Compose für App, Mailpit, Keycloak, SonarQube, Prometheus | ja | Dockerfile (ein Image, Build am 29.11. geprüft) und Compose für App, Mailpit, Keycloak, SonarQube, Prometheus mit Grafana und `backend` (30.11.) ja; `Dockerfile.bun`, `Dockerfile.trixie` und `docker-bake.hcl` offen |
 | Lasttests mit k6, AsciiDoc und PlantUML, Typedoc | ja | k6, Projekthandbuch mit AsciiDoc und PlantUML sowie Typedoc ja (30.11.) |
 
 ## Stand der Arbeit
@@ -252,7 +252,8 @@ Was die `hono.zip` hat und wie weit wir sind:
 | #28 `feature/ci-integration` | GitHub Actions: zweiter Job `integration` mit PostgreSQL (TLS, Testdaten), Keycloak (Realm-Import) und Appserver, führt `pnpm run test:integration` aus (30.11.) |
 | #29 `feature/sonar-fix` | SonarQube-Lauf: unbehandeltes Promise im SIGINT-Handler behoben, `test:coverage` nur für `unit` (30.11.) |
 | #30 `feature/sonar-doku` | Healthcheck der SonarQube-Compose-Datei ohne `wget`, NOTIZEN.md und Handbuch zu SonarQube (30.11.) |
-| `feature/cors-fix` | Code-Review: CORS-Optionen hießen `allowedHeaders` und `exposedHeaders`, Hono kennt nur `allowHeaders` und `exposeHeaders`. Korrigiert, `QUERY` erlaubt, `If-None-Match` statt `If-Not-Match`, Unit-Test dazu (30.11.) |
+| #31 `feature/cors-fix` | Code-Review: CORS-Optionen hießen `allowedHeaders` und `exposedHeaders`, Hono kennt nur `allowHeaders` und `exposeHeaders`. Korrigiert, `QUERY` erlaubt, `If-None-Match` statt `If-Not-Match`, Unit-Test dazu (30.11.) |
+| `feature/compose-backend` | Compose-Ordner `mailpit`, `keycloak`, `prometheus-grafana` und `backend` aus der `hono.zip`, angepasst an `rezept` und den Realm `javascript` (30.11.) |
 
 ### REST-Schnittstelle
 
@@ -506,6 +507,7 @@ Die CSV-Dateien in `extras/compose/postgres/init/rezept/csv` legen 9 Rezepte (ID
 - SonarQube, Fund `typescript:S9383`: Die Oxlint-Regel `no-void` verbietet `void`, und ein Event-Handler soll nicht `async` sein. Deshalb steht im SIGINT-Handler `disconnectDB().catch(...)` mit `oxlint-disable-next-line promise/prefer-await-to-then`
 - Beim ersten Scan einer noch nicht committeten Datei meldet SonarQube `Missing blame information`. Die Warnung verschwindet nach dem Commit
 - CORS (Code-Review am 30.11.): Die Optionen in `src/config/cors-options.mts` hießen `allowedHeaders` und `exposedHeaders`. Die Middleware `hono/cors` kennt aber nur `allowHeaders` und `exposeHeaders` und ignoriert unbekannte Namen. Dadurch fehlte der Header `Access-Control-Expose-Headers`, und ein Browser-Client (Angular, React) hätte `ETag` und `Location` nicht lesen können. TypeScript meldete nichts, weil das Objekt nicht typisiert war. Jetzt steht `satisfies Parameters<typeof cors>[0]` dahinter, ein falscher Name fällt beim `pnpm run tsc` auf. Außerdem `If-Not-Match` zu `If-None-Match` und `QUERY` bei `allowMethods`. Der Unit-Test `test/unit/cors-options.test.mts` schlug mit der alten Datei fehl
+- Compose-Ordner (30.11.): `mailpit`, `keycloak`, `prometheus-grafana` und `backend` stammen aus der `hono.zip` und sind an `rezept` angepasst. `backend/compose.yml` startet Keycloak (das PostgreSQL einbindet) und Mailpit gemeinsam. Abweichungen von der Vorlage: Prometheus und Grafana speichern in den Named Volumes `prometheus_data` und `grafana_data` statt in `prometheus-data` und `grafana.db` (sonst legt Docker für eine fehlende Datei `grafana.db` ein Verzeichnis an), Prometheus bekommt nur das Zertifikat und nicht den privaten Schlüssel, der Job heißt `hono-rezept`. `extras/compose/keycloak/tls/key.pem` steht in der `.gitignore` und wird aus `src/config/tls/key.pem` kopiert. Keycloak nutzt das Image `dhi.io/keycloak:26.8.2-debian13` (Docker Hardened Image, braucht `docker login dhi.io`), Mailpit `axllent/mailpit:v1.33.1`. Die Compose-Ordner habe ich nicht in einem laufenden Docker getestet (nur die YAML-Syntax)
 
 ## Offen
 
@@ -533,7 +535,7 @@ Der Code für REST, GraphQL, Keycloak, Health und Prometheus steht. Alles Übrig
 - [x] Vitest-Gerüst und Unit-Tests (30.11., `pnpm test`)
 - [x] Vitest-Integrationstests (30.11., `pnpm run test:integration`, Token von `POST /auth/token`)
 - [x] GitHub Actions: Vitest-Integrationstests im zweiten Job `integration` (30.11.: PostgreSQL und Keycloak als Container, Realm-Import `extras/ci/keycloak/realm-javascript.json`, Init-Skript `extras/ci/postgres/init-ci.sh`, Appserver per `node src/index.mts`), siehe `extras/ci/ReadMe.md`
-- [ ] Docker Compose: Compose-Ordner für Mailpit, Keycloak und Prometheus mit Grafana ins Repository (der Compose für die App und das Image sind seit 29./30.11. fertig) (Vorlagen in `extras/compose` der `hono.zip`)
+- [x] Docker Compose: Compose-Ordner für Mailpit, Keycloak, Prometheus mit Grafana und `backend` (PostgreSQL, Keycloak und Mailpit zusammen) im Repository (30.11., Vorlagen aus `extras/compose` der `hono.zip`). Der Compose für die App und das Image sind seit 29./30.11. fertig
 - [x] Lasttests mit Grafana k6 (30.11., `test/lasttest/script.ts`, Aufruf `pnpm run k6`, Installation `winget install k6 --source winget`)
 - [x] SonarQube vorbereitet (30.11., `extras/compose/sonarqube/compose.yml`, `sonar-project.properties`, `pnpm run sonar` mit `SONAR_TOKEN` in `.env`)
 - [x] SonarQube ausgeführt (30.11.): Quality Gate bestanden, 0 Security, 0 Maintainability, 0 Duplications, ein Fund in der Reliability (`typescript:S9383`, unbehandeltes Promise im SIGINT-Handler von `src/index.mts`) behoben, siehe Beobachtungen
