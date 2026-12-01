@@ -1,0 +1,68 @@
+# Copyright (C) 2022 - present Juergen Zimmermann, Hochschule Karlsruhe
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# Aufruf:   docker compose up --build
+#           docker compose exec rezept bash
+#           docker compose down
+
+include:
+  - path: ../keycloak/compose.yml
+  - path: ../mailpit/compose.yml
+
+services:
+  rezept:
+    image: rezept:local
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mail:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    ports:
+      - published: 3000
+        target: 3000
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: config.toml
+        target: /opt/app/dist/src/config/config.toml
+        read_only: true
+      - type: bind
+        source: ../../../src/config/tls/key.pem
+        target: /opt/app/dist/src/config/tls/key.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    env_file: .env
+    networks: [acme-network]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2G
+        reservations:
+          cpus: "1.0"
+          memory: 1G
+
+networks:
+  acme-network:
+    name: acme-network
